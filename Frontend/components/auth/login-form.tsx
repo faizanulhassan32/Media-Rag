@@ -22,11 +22,19 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
     setLoading(true)
     try {
       const res = await apis.loginUser({ email, password })
-      // Expecting { token, user } from the centralized stub for now
       login(res.token, res.user)
-      toast({ title: "Signed in", description: "Welcome back!" })
+      toast({ 
+        title: "Sign in successful!", 
+        description: "Welcome back.",
+        duration: 2000,
+      })
     } catch (err: any) {
-      toast({ title: "Sign in failed", description: err?.message || "Try again", variant: "destructive" })
+      toast({ 
+        title: "Sign in failed", 
+        description: "Invalid email or password.", 
+        variant: "destructive",
+        duration: 2000,
+      })
     } finally {
       setLoading(false)
     }

@@ -33,9 +33,9 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
       })
       // Don't auto-login, redirect to login screen instead
       toast({ 
-        title: "🎉 Account created successfully!", 
+        title: "Account created successfully!", 
         description: "Your account has been created. Please sign in.",
-        duration: 4000, // Show for 4 seconds
+        duration: 2000,
       })
       
       // Switch to login immediately
@@ -48,7 +48,12 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
       setPassword("")
       setPhone("")
     } catch (err: any) {
-      toast({ title: "Sign up failed", description: err?.message || "Try again", variant: "destructive" })
+      toast({ 
+        title: "Sign up failed", 
+        description: err?.message || "Try again", 
+        variant: "destructive",
+        duration: 2000,
+      })
     } finally {
       setLoading(false)
     }

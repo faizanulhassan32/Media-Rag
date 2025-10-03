@@ -14,7 +14,15 @@ async function request(path: string, init?: RequestInit) {
   const res = await fetch(url, { ...init, headers })
   if (!res.ok) {
     const text = await res.text().catch(() => "")
-    throw new Error(text || res.statusText)
+    try {
+      const errorData = JSON.parse(text)
+      // Extract the actual error message string from the response
+      const errorMessage = errorData.error || errorData.message || text || res.statusText
+      throw new Error(errorMessage)
+    } catch (parseError) {
+      // If JSON parsing fails, throw the raw text
+      throw new Error(text || res.statusText)
+    }
   }
   const contentType = res.headers.get("content-type") || ""
   if (contentType.includes("application/json")) {

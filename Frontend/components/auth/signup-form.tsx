@@ -31,9 +31,22 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         password,
         phone,
       })
-      // Expecting { token, user } from the centralized stub for now
-      login(res.token, res.user)
-      toast({ title: "Account created", description: "Welcome!" })
+      // Don't auto-login, redirect to login screen instead
+      toast({ 
+        title: "🎉 Account created successfully!", 
+        description: "Your account has been created. Please sign in.",
+        duration: 4000, // Show for 4 seconds
+      })
+      
+      // Switch to login immediately
+      onSwitch()
+      
+      // Clear form immediately
+      setFirstName("")
+      setLastName("")
+      setEmail("")
+      setPassword("")
+      setPhone("")
     } catch (err: any) {
       toast({ title: "Sign up failed", description: err?.message || "Try again", variant: "destructive" })
     } finally {
@@ -58,7 +71,6 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         <Input
           id="email"
           type="email"
-          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -69,7 +81,6 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         <Input
           id="phone"
           type="tel"
-          placeholder="+1 555 555 5555"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
@@ -79,18 +90,16 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         <Input
           id="password"
           type="password"
-          placeholder="••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
       </div>
-      <Button type="submit" disabled={loading} className="mt-2">
-        {loading ? "Creating…" : "Create account"}
-      </Button>
-      <Button type="button" variant="ghost" onClick={onSwitch} className="text-primary">
-        I already have an account
-      </Button>
+      <div className="flex justify-center">
+        <Button type="submit" disabled={loading} className="mt-2 mb-4 w-auto px-8">
+          {loading ? "Creating account..." : "Create account"}
+        </Button>
+      </div>
     </form>
   )
 }

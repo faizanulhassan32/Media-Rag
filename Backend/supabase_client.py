@@ -6,7 +6,6 @@ import bcrypt
 def get_supabase_client():
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
-        print("Supabase client created successfully!")
         return supabase
     except Exception as e:
         print(f"Error creating Supabase client: {e}")

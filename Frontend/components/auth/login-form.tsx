@@ -33,35 +33,32 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      <div className="grid gap-2">
+    <form onSubmit={onSubmit} className="grid gap-3">
+      <div className="grid gap-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
-          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
       </div>
-      <div className="grid gap-2">
+      <div className="grid gap-1.5">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
           type="password"
-          placeholder="••••••••"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
       </div>
-      <Button type="submit" disabled={loading} className="mt-2">
-        {loading ? "Signing in…" : "Sign in"}
-      </Button>
-      <Button type="button" variant="ghost" onClick={onSwitch} className="text-primary">
-        Create an account
-      </Button>
+      <div className="flex justify-center">
+        <Button type="submit" disabled={loading} className="w-auto px-8">
+          {loading ? "Signing in..." : "Sign in"}
+        </Button>
+      </div>
     </form>
   )
 }

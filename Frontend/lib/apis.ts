@@ -1,12 +1,8 @@
-// For login/signup we DO NOT make network calls now; we only console.log the payload and return a stub shape.
 "use client"
 
 import { api } from "./api"
 import type { ChatMessage, ChatSession, Note, User, VideoDetail, VideoSummary } from "./types"
-
-// Auth
 export const apis = {
-  // Auth: NO network for now. Only log inputs, return stub token/user so UI can proceed.
   async signupUser(payload: {
     first_name: string
     last_name: string
@@ -14,23 +10,11 @@ export const apis = {
     password: string
     phone?: string
   }): Promise<{ token: string; user: User }> {
-    console.log("[v0] signupUser called with:", payload)
-    // Return a stub so the app can continue; replace with real API call later.
-    return {
-      token: "dev-signup-token",
-      user: {
-        id: "dev-user-id",
-        email: payload.email,
-        first_name: payload.first_name,
-        last_name: payload.last_name,
-        phone: payload.phone,
-      },
-    }
+    return api.post("/auth/signup", payload)
   },
 
   async loginUser(payload: { email: string; password: string }): Promise<{ token: string; user: User }> {
     console.log("[v0] loginUser called with:", payload)
-    // Return a stub so the app can continue; replace with real API call later.
     return {
       token: "dev-login-token",
       user: {

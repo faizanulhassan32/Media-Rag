@@ -1,54 +1,54 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, create_access_token, get_jwt_identity
-import os
-import logging
 from datetime import timedelta
 
 import config
-from Downloader.ytdlp_downloader import download_youtube_video
-from deepgram_service import transcribe
+from supabase_client import *
 
-# Initialize Flask app
 app = Flask(__name__)
 
-# Load configuration
 app.config['SECRET_KEY'] = config.SECRET_KEY
 app.config['JWT_SECRET_KEY'] = config.JWT_SECRET_KEY
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 
-# Initialize extensions
-CORS(app, origins=["http://localhost:3000"])  # Allow frontend requests
+CORS(app, origins=["http://localhost:3000"])
 jwt = JWTManager(app)
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# Authentication Routes
 @app.route('/auth/signup', methods=['POST'])
 def signup():
-    """User registration endpoint"""
+    print("===== signup() =====")
     try:
         data = request.get_json()
-        # TODO: Implement user registration logic
-        # - Validate input data
-        # - Hash password
-        # - Store user in database
-        # - Return JWT token
         
-        return jsonify({
-            'message': 'User registered successfully',
-            'token': 'dummy_token',
-            'user': {
-                'id': 'user_id',
-                'email': data.get('email'),
-                'first_name': data.get('first_name'),
-                'last_name': data.get('last_name')
-            }
-        }), 201
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        email = data.get('email')
+        password = data.get('password')
+        first_name = data.get('first_name')
+        last_name = data.get('last_name')
+        phone = data.get('phone')
+                
+        if not email or not password:
+            return jsonify({'error': 'Email and password are required'}), 400
+        
+        result = create_user(email, password, first_name, last_name, phone)
+        print(f"Create user result: {result}")
+        
+        if result['success']:
+            token = create_access_token(identity=result['user']['id'])
+            return jsonify({
+                'message': 'User registered successfully',
+                'token': token,
+                'user': result['user']
+            }), 201
+        else:
+            print(f"User creation failed: {result['error']}")
+            return jsonify({'error': result['error']}), 400
+            
     except Exception as e:
-        logger.error(f"Signup error: {str(e)}")
+        print(f"Signup error: {str(e)}")
         return jsonify({'error': 'Registration failed'}), 400
 
 @app.route('/auth/login', methods=['POST'])
@@ -70,7 +70,7 @@ def login():
             }
         }), 200
     except Exception as e:
-        logger.error(f"Login error: {str(e)}")
+        print(f"Login error: {str(e)}")
         return jsonify({'error': 'Login failed'}), 401
 
 # Video Management Routes
@@ -94,7 +94,7 @@ def list_videos():
             }
         ]), 200
     except Exception as e:
-        logger.error(f"List videos error: {str(e)}")
+        print(f"List videos error: {str(e)}")
         return jsonify({'error': 'Failed to fetch videos'}), 500
 
 @app.route('/videos/<video_id>', methods=['GET'])
@@ -117,7 +117,7 @@ def get_video(video_id):
             'notes': []
         }), 200
     except Exception as e:
-        logger.error(f"Get video error: {str(e)}")
+        print(f"Get video error: {str(e)}")
         return jsonify({'error': 'Video not found'}), 404
 
 @app.route('/videos/upload', methods=['POST'])
@@ -139,14 +139,14 @@ def upload_video():
         # - Generate transcript using Deepgram
         # - Store in database
         
-        logger.info(f"Processing uploaded file: {file.filename}")
+        print(f"Processing uploaded file: {file.filename}")
         
         return jsonify({
             'message': 'File uploaded successfully',
             'video_id': 'new_video_id'
         }), 201
     except Exception as e:
-        logger.error(f"Upload error: {str(e)}")
+        print(f"Upload error: {str(e)}")
         return jsonify({'error': 'Upload failed'}), 500
 
 @app.route('/videos/youtube', methods=['POST'])
@@ -169,14 +169,14 @@ def add_youtube_video():
         # - Generate transcript using Deepgram
         # - Store in database
         
-        logger.info(f"Processing YouTube URL: {url}")
+        print(f"Processing YouTube URL: {url}")
         
         return jsonify({
             'message': 'YouTube video added successfully',
             'video_id': 'youtube_video_id'
         }), 201
     except Exception as e:
-        logger.error(f"YouTube processing error: {str(e)}")
+        print(f"YouTube processing error: {str(e)}")
         return jsonify({'error': 'YouTube processing failed'}), 500
 
 # Notes Routes
@@ -192,7 +192,7 @@ def get_notes(video_id):
             'notes': []
         }), 200
     except Exception as e:
-        logger.error(f"Get notes error: {str(e)}")
+        print(f"Get notes error: {str(e)}")
         return jsonify({'error': 'Failed to fetch notes'}), 500
 
 @app.route('/videos/<video_id>/notes', methods=['POST'])
@@ -210,7 +210,7 @@ def create_note(video_id):
             'message': 'Note created successfully'
         }), 201
     except Exception as e:
-        logger.error(f"Create note error: {str(e)}")
+        print(f"Create note error: {str(e)}")
         return jsonify({'error': 'Failed to create note'}), 500
 
 @app.route('/videos/<video_id>/notes/<note_id>', methods=['PATCH'])
@@ -225,7 +225,7 @@ def update_note(video_id, note_id):
         
         return jsonify({'message': 'Note updated successfully'}), 200
     except Exception as e:
-        logger.error(f"Update note error: {str(e)}")
+        print(f"Update note error: {str(e)}")
         return jsonify({'error': 'Failed to update note'}), 500
 
 @app.route('/videos/<video_id>/notes/<note_id>', methods=['DELETE'])
@@ -239,7 +239,7 @@ def delete_note(video_id, note_id):
         
         return jsonify({'message': 'Note deleted successfully'}), 200
     except Exception as e:
-        logger.error(f"Delete note error: {str(e)}")
+        print(f"Delete note error: {str(e)}")
         return jsonify({'error': 'Failed to delete note'}), 500
 
 # Chat Routes
@@ -258,7 +258,7 @@ def get_chat_session(video_id):
             'created_at': '2024-01-01T00:00:00Z'
         }), 200
     except Exception as e:
-        logger.error(f"Get chat session error: {str(e)}")
+        print(f"Get chat session error: {str(e)}")
         return jsonify({'error': 'Failed to get chat session'}), 500
 
 @app.route('/videos/<video_id>/chat/sessions', methods=['POST'])
@@ -277,7 +277,7 @@ def create_chat_session(video_id):
             'created_at': '2024-01-01T00:00:00Z'
         }), 201
     except Exception as e:
-        logger.error(f"Create chat session error: {str(e)}")
+        print(f"Create chat session error: {str(e)}")
         return jsonify({'error': 'Failed to create chat session'}), 500
 
 @app.route('/chat/<chat_id>/messages', methods=['GET'])
@@ -291,7 +291,7 @@ def get_chat_messages(chat_id):
         
         return jsonify([]), 200
     except Exception as e:
-        logger.error(f"Get chat messages error: {str(e)}")
+        print(f"Get chat messages error: {str(e)}")
         return jsonify({'error': 'Failed to fetch messages'}), 500
 
 @app.route('/chat/<chat_id>/messages', methods=['POST'])
@@ -313,7 +313,7 @@ def send_chat_message(chat_id):
             'message': 'Message sent successfully'
         }), 201
     except Exception as e:
-        logger.error(f"Send message error: {str(e)}")
+        print(f"Send message error: {str(e)}")
         return jsonify({'error': 'Failed to send message'}), 500
 
 # Health check

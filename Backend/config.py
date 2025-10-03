@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
-
 load_dotenv()
+from supabase import create_client
 
 SECRET_KEY = os.getenv('SECRET_KEY')
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
@@ -9,6 +9,8 @@ JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
 SUPABASE_URL = os.getenv('SUPABASE_URL')
 SUPABASE_ANON_KEY = os.getenv('SUPABASE_ANON_KEY')
 SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY')
+
+supabase_client = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 DG_API_KEY = os.getenv('DG_API_KEY')
 

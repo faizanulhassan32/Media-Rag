@@ -54,21 +54,33 @@ def signup():
 @app.route('/auth/login', methods=['POST'])
 def login():
     """User login endpoint"""
+    print("===== login() =====")
     try:
         data = request.get_json()
-        # TODO: Implement user login logic
-        # - Validate credentials
-        # - Generate JWT token
-        # - Return user data
         
-        return jsonify({
-            'message': 'Login successful',
-            'token': 'dummy_token',
-            'user': {
-                'id': 'user_id',
-                'email': data.get('email')
-            }
-        }), 200
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        email = data.get('email')
+        password = data.get('password')
+        
+        if not email or not password:
+            return jsonify({'error': 'Email and password are required'}), 400
+        
+        result = verify_user_credentials(email, password)
+        print(f"Login verification result: {result}")
+        
+        if result['success']:
+            token = create_access_token(identity=result['user']['id'])
+            return jsonify({
+                'message': 'Login successful',
+                'token': token,
+                'user': result['user']
+            }), 200
+        else:
+            print(f"Login failed: {result['error']}")
+            return jsonify({'error': result['error']}), 401
+            
     except Exception as e:
         print(f"Login error: {str(e)}")
         return jsonify({'error': 'Login failed'}), 401

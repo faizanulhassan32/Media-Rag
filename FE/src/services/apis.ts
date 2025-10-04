@@ -1,0 +1,440 @@
+export interface Session {
+  id: string;
+  title: string;
+  categories: string[];
+  createdAt: string;
+  fileName: string;
+  fileSize: string;
+  duration: string;
+  status: 'processing' | 'completed' | 'failed' | 'unknown';
+  videoUrl?: string;
+  youtubeUrl?: string;
+  transcriptionLanguage?: string;
+}
+
+export interface TranscriptionSegment {
+  id: string;
+  timestamp: string;
+  speaker: string;
+  text: string;
+  timeInSeconds: number;
+}
+
+export interface Note {
+  id: string;
+  timestamp: string;
+  text: string;
+  timeInSeconds: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+}
+
+export interface SessionDetailsData {
+  id: string;
+  title: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  media: any;
+  notes: any[];
+  chat_history: any[];
+}
+
+const API_BASE_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:5000';
+
+
+// Authentication APIs
+export const loginUser = async (email: string, password: string) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return { success: true, token: data.token, user: data.user };
+    } else {
+      return { success: false, error: data.error || 'Login failed' };
+    }
+  } catch (error) {
+    return { success: false, error: 'Network error' };
+  }
+};
+
+export const signupUser = async (email: string, password: string, firstName: string, lastName: string, phone: string) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName, phone }),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return { success: true, token: data.token, user: data.user };
+    } else {
+      return { success: false, error: data.error || 'Signup failed' };
+    }
+  } catch (error) {
+    return { success: false, error: 'Network error' };
+  }
+};
+
+
+// Sessions APIs
+export const getSessions = async (): Promise<Session[]> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Map backend data to FE interface
+      return data.map((session: any) => ({
+        id: session.id,
+        title: session.title,
+        categories: session.category ? session.category.split(',').map((c: string) => c.trim()) : [],
+        createdAt: new Date(session.created_at).toISOString().split('T')[0],
+        fileName: session.file_name || 'Unknown',
+        fileSize: session.file_size ? `${(session.file_size / (1024 * 1024)).toFixed(1)} MB` : 'Unknown',
+        duration: session.duration_seconds ? `${Math.floor(session.duration_seconds / 60)}:${(session.duration_seconds % 60).toString().padStart(2, '0')}` : 'Unknown',
+        status: session.processing_status || session.status || 'unknown',
+        videoUrl: session.storage_path,
+        youtubeUrl: session.youtube_id ? `https://youtube.com/watch?v=${session.youtube_id}` : undefined,
+        transcriptionLanguage: session.transcription_language,
+      }));
+    } else {
+      throw new Error('Failed to fetch sessions');
+    }
+  } catch (error) {
+    console.error('Error fetching sessions:', error);
+    return [];
+  }
+};
+
+
+export const getSessionById = async (id: string): Promise<Session | null> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${id}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Map to Session interface
+      const media = data.media || {};
+      return {
+        id: data.id,
+        title: data.title,
+        categories: data.category ? data.category.split(',').map((c: string) => c.trim()) : [],
+        createdAt: new Date(data.created_at).toISOString().split('T')[0],
+        fileName: media.file_name || 'Unknown',
+        fileSize: media.file_size ? `${(media.file_size / (1024 * 1024)).toFixed(1)} MB` : 'Unknown',
+        duration: media.duration_seconds ? `${Math.floor(media.duration_seconds / 60)}:${(media.duration_seconds % 60).toString().padStart(2, '0')}` : 'Unknown',
+        status: media.processing_status || data.status || 'unknown',
+        videoUrl: media.storage_path,
+        youtubeUrl: media.youtube_id ? `https://youtube.com/watch?v=${media.youtube_id}` : undefined,
+        transcriptionLanguage: media.transcription_language,
+      };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error('Error fetching session:', error);
+    return null;
+  }
+};
+
+/**
+ * Create new session
+ * POST to backend /sessions
+ * Payload: FormData with title, categories (comma-separated), media_type, file or url
+ */
+export const createSession = async (data: {
+  title: string;
+  categories: string[];
+  file?: File;
+  youtubeUrl?: string;
+}): Promise<Session> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const formData = new FormData();
+    formData.append('title', data.title);
+    formData.append('categories', data.categories.join(',')); // Join categories with comma
+
+    if (data.file) {
+      formData.append('media_type', 'file');
+      formData.append('file', data.file);
+    } else if (data.youtubeUrl) {
+      formData.append('media_type', 'url');
+      formData.append('url', data.youtubeUrl);
+    } else {
+      throw new Error('Either file or youtubeUrl must be provided');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      // Map to FE Session interface
+      return {
+        id: result.id,
+        title: result.title,
+        categories: data.categories, // Use the sent categories
+        createdAt: new Date(result.created_at).toISOString().split('T')[0],
+        fileName: result.media_type === 'file' ? 'Uploaded file' : 'YouTube video',
+        fileSize: 'Processing...',
+        duration: 'Processing...',
+        status: 'processing',
+        videoUrl: result.media_url,
+        youtubeUrl: result.media_type === 'url' ? result.media_url : undefined,
+      };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to create session');
+    }
+  } catch (error) {
+    console.error('Error creating session:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get single session details by ID
+ * GET from backend /sessions/<id>
+ */
+export const getSessionDetails = async (id: string): Promise<SessionDetailsData | null> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${id}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data as SessionDetailsData;
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error('Error fetching session details:', error);
+    return null;
+  }
+};
+
+// Transcription APIs
+/**
+ * Get transcription for a session
+ * Future: GET from Supabase table 'transcriptions' WHERE session_id = ?
+ */
+export const getTranscription = async (sessionId: string): Promise<TranscriptionSegment[]> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  return [
+    {
+      id: '1',
+      timestamp: '00:00:15',
+      speaker: 'Instructor',
+      text: 'Welcome everyone to today\'s session on React Hooks. We\'ll be covering useState, useEffect, and custom hooks.',
+      timeInSeconds: 15
+    },
+    {
+      id: '2',
+      timestamp: '00:00:42',
+      speaker: 'Instructor',
+      text: 'Let\'s start with useState. This is the most fundamental hook that allows you to add state to functional components.',
+      timeInSeconds: 42
+    },
+    {
+      id: '3',
+      timestamp: '00:01:20',
+      speaker: 'Student',
+      text: 'Can you explain the difference between class state and useState?',
+      timeInSeconds: 80
+    },
+    {
+      id: '4',
+      timestamp: '00:01:35',
+      speaker: 'Instructor',
+      text: 'Great question! The main difference is that useState gives you a simpler API and doesn\'t require binding methods.',
+      timeInSeconds: 95
+    },
+    {
+      id: '5',
+      timestamp: '00:02:10',
+      speaker: 'Instructor',
+      text: 'Now let\'s move on to useEffect. This hook lets you perform side effects in function components.',
+      timeInSeconds: 130
+    }
+  ];
+};
+
+// Notes APIs
+/**
+ * Get notes for a session
+ * Future: GET from Supabase table 'notes' WHERE session_id = ?
+ */
+export const getNotes = async (sessionId: string): Promise<Note[]> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  return [
+    {
+      id: '1',
+      timestamp: '00:00:42',
+      text: 'Key concept: useState is the foundation for state management in functional components',
+      timeInSeconds: 42
+    },
+    {
+      id: '2',
+      timestamp: '00:02:10',
+      text: 'Remember: useEffect runs after every render by default',
+      timeInSeconds: 130
+    }
+  ];
+};
+
+/**
+ * Create note
+ * Future: POST to Supabase table 'notes'
+ * Payload: { session_id, timestamp, text, timeInSeconds }
+ */
+export const createNote = async (sessionId: string, data: Omit<Note, 'id'>): Promise<Note> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  return {
+    id: Date.now().toString(),
+    ...data
+  };
+};
+
+/**
+ * Update note
+ * Future: PUT to Supabase table 'notes' WHERE id = ?
+ * Payload: { text, timestamp?, timeInSeconds? }
+ */
+export const updateNote = async (id: string, data: Partial<Omit<Note, 'id'>>): Promise<Note> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  const notes = await getNotes('1'); // Dummy session id
+  const note = notes.find(n => n.id === id);
+  
+  return {
+    ...note!,
+    ...data
+  };
+};
+
+/**
+ * Delete note
+ * Future: DELETE from Supabase table 'notes' WHERE id = ?
+ */
+export const deleteNote = async (id: string): Promise<void> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+};
+
+// AI Chat APIs
+/**
+ * Get chat history for a session
+ * Future: GET from Supabase table 'chat_messages' WHERE session_id = ?
+ */
+export const getChatHistory = async (sessionId: string): Promise<ChatMessage[]> => {
+  await new Promise(resolve => setTimeout(resolve, 300));
+  
+  return [
+    {
+      id: '1',
+      role: 'assistant',
+      content: 'Hello! I\'m your AI assistant. I can help you understand the content of this session, answer questions, and provide additional context.',
+      timestamp: new Date().toISOString()
+    },
+    {
+      id: '2',
+      role: 'user',
+      content: 'What are the main topics covered in this session?',
+      timestamp: new Date().toISOString()
+    },
+    {
+      id: '3',
+      role: 'assistant',
+      content: 'Based on the transcription, the main topics covered are:\n\n1. Introduction to React Hooks\n2. useState hook and its usage\n3. Differences between class state and useState\n4. useEffect hook for side effects\n\nWould you like me to explain any of these topics in more detail?',
+      timestamp: new Date().toISOString()
+    }
+  ];
+};
+
+/**
+ * Send chat message
+ * Future: POST to Supabase Edge Function 'chat' (with AI integration)
+ * Payload: { session_id, message, context }
+ */
+export const sendChatMessage = async (
+  sessionId: string,
+  message: string
+): Promise<ChatMessage> => {
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  
+  // Dummy AI response
+  const responses = [
+    'That\'s a great question! Let me help you understand that better...',
+    'Based on the session content, here\'s what I can tell you...',
+    'I can provide more context on that topic if you\'d like.',
+    'Let me break that down for you in simpler terms...'
+  ];
+  
+  return {
+    id: Date.now().toString(),
+    role: 'assistant',
+    content: responses[Math.floor(Math.random() * responses.length)],
+    timestamp: new Date().toISOString()
+  };
+};

@@ -12,8 +12,9 @@ app.config['SECRET_KEY'] = config.SECRET_KEY
 app.config['JWT_SECRET_KEY'] = config.JWT_SECRET_KEY
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 
-CORS(app, origins=["http://localhost:3000"])
+CORS(app)
 jwt = JWTManager(app)
+
 
 @app.route('/auth/signup', methods=['POST'])
 def signup():
@@ -82,6 +83,7 @@ def login():
         print(f"Login error: {str(e)}")
         return jsonify({'error': 'Login failed'}), 401
 
+
 @app.route('/sessions', methods=['GET'])
 @jwt_required()
 def list_sessions():
@@ -110,6 +112,7 @@ def create_session():
         
         # Handle multipart form data for file uploads
         title = request.form.get('title', 'New Session')
+        categories = request.form.get('categories')
         media_type = request.form.get('media_type')  # 'file' or 'url'
         
         media_url = None
@@ -135,7 +138,7 @@ def create_session():
             return jsonify({'error': 'media_type must be either "file" or "url"'}), 400
         
         result = create_session_with_media(user_id, title, media_url, media_type, 
-                                         upload_result if media_type == 'file' else None)
+                                         upload_result if media_type == 'file' else None, categories)
         
         if result['success']:
             return jsonify({
@@ -157,7 +160,7 @@ def create_session():
 @app.route('/sessions/<session_id>', methods=['GET'])
 @jwt_required()
 def get_session_details_endpoint(session_id):
-    print(f"===== get_session_details({session_id}) =====")
+    print(f"===== get_session_details() =====")
     try:
         user_id = get_jwt_identity()
         

@@ -120,11 +120,12 @@ def upload_media_file(file, user_id):
         print(f"Error uploading file: {str(e)}")
         return {'success': False, 'error': str(e)}
 
-def create_session_with_media(user_id, title, media_url, media_type, upload_details=None):
+def create_session_with_media(user_id, title, media_url, media_type, upload_details=None, categories=None):
     try:
         session_data = {
             'user_id': user_id,
-            'title': title
+            'title': title,
+            'category': categories
         }
         
         session_result = supabase_client.table('sessions').insert(session_data).execute()
@@ -195,6 +196,10 @@ def get_session_details(session_id, user_id):
         
         media_result = supabase_client.table('session_media').select('*').eq('session_id', session_id).execute()
         media = media_result.data[0] if media_result.data else None
+        
+        # Add full video URL for uploaded files
+        if media and media.get('storage_path'):
+            media['video_url'] = supabase_client.storage.from_("media").get_public_url(media['storage_path'])
         
         # Parse transcription JSON string back to array if it exists
         if media and media.get('transcription'):
@@ -294,16 +299,32 @@ def delete_session(session_id, user_id):
 
 def get_user_sessions(user_id):
     try:
-        result = supabase_client.table('sessions').select('*').eq('user_id', user_id).order('created_at', desc=True).execute()
+        # Join sessions with session_media to get media details
+        result = supabase_client.table('sessions').select(
+            'id, title, user_id, category, status, created_at, updated_at, '
+            'session_media(id, file_name, file_size, duration_seconds, processing_status, transcription_language, source_type, source_url, youtube_id, storage_path)'
+        ).eq('user_id', user_id).order('created_at', desc=True).execute()
         
         if result.data:
             sessions = []
             for session in result.data:
+                media = session.get('session_media', [{}])[0] if session.get('session_media') else {}
                 sessions.append({
                     'id': session['id'],
                     'title': session['title'],
                     'user_id': session['user_id'],
-                    'created_at': session['created_at']
+                    'category': session.get('category', ''),
+                    'status': session['status'],
+                    'created_at': session['created_at'],
+                    'file_name': media.get('file_name'),
+                    'file_size': media.get('file_size'),
+                    'duration_seconds': media.get('duration_seconds'),
+                    'processing_status': media.get('processing_status'),
+                    'transcription_language': media.get('transcription_language'),
+                    'source_type': media.get('source_type'),
+                    'source_url': media.get('source_url'),
+                    'youtube_id': media.get('youtube_id'),
+                    'storage_path': media.get('storage_path')
                 })
             return {'success': True, 'sessions': sessions}
         else:

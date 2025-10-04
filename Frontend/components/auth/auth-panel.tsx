@@ -58,25 +58,25 @@ export function AuthPanel() {
         {/* Right: information about the platform */}
         <div className="flex items-center">
           <div className="w-full">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-primary text-xs">
-              <span>Video Insights Platform</span>
-              <Separator orientation="vertical" className="h-3" />
-              <span>Transcribe • Notes • Chat</span>
-            </div>
+            <div className="max-w-md">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-primary text-xs">
+                <span>Video Insights Platform</span>
+                <Separator orientation="vertical" className="h-3" />
+                <span>Transcribe • Notes • Chat</span>
+              </div>
 
-            <h1 className="text-pretty text-2xl font-semibold leading-tight mb-3">
-              Transform videos into actionable insights with AI-powered analysis
-            </h1>
+              <h1 className="text-pretty text-2xl font-semibold leading-tight mb-3">
+                Transform videos into actionable insights with AI-powered analysis
+              </h1>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border bg-card p-3">
-                <div className="text-sm font-medium mb-2 flex items-center gap-2">
+              <div className="rounded-lg border bg-card p-4">
+                <div className="text-sm font-medium mb-3 flex items-center gap-2">
                   <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>
                   Powerful Features
                 </div>
-                <ul className="text-xs text-muted-foreground grid gap-1">
+                <ul className="text-xs text-muted-foreground grid gap-2">
                   <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
                     <span className="w-1 h-1 bg-primary rounded-full"></span>
                     Upload videos or paste YouTube URLs instantly
@@ -93,28 +93,9 @@ export function AuthPanel() {
                     <span className="w-1 h-1 bg-primary rounded-full"></span>
                     Intelligent chat assistant for content exploration
                   </li>
-                </ul>
-              </div>
-
-              <div className="rounded-lg border bg-card p-3">
-                <div className="text-sm font-medium mb-2 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-accent-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                  Why Choose Us
-                </div>
-                <ul className="text-xs text-muted-foreground grid gap-1">
-                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
-                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
+                  <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-primary rounded-full"></span>
                     Skip to any moment with clickable timestamps
-                  </li>
-                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
-                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
-                    Centralized workspace: transcripts, notes & chat
-                  </li>
-                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
-                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
-                    Extract key insights without re-watching hours of content
                   </li>
                 </ul>
               </div>

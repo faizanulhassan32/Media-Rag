@@ -471,53 +471,105 @@ const formatTime = (seconds: number): string => {
 };
 
 export const getChatHistory = async (sessionId: string): Promise<ChatMessage[]> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  return [
-    {
-      id: '1',
-      role: 'assistant',
-      content: 'Hello! I\'m your AI assistant. I can help you understand the content of this session, answer questions, and provide additional context.',
-      timestamp: new Date().toISOString()
-    },
-    {
-      id: '2',
-      role: 'user',
-      content: 'What are the main topics covered in this session?',
-      timestamp: new Date().toISOString()
-    },
-    {
-      id: '3',
-      role: 'assistant',
-      content: 'Based on the transcription, the main topics covered are:\n\n1. Introduction to React Hooks\n2. useState hook and its usage\n3. Differences between class state and useState\n4. useEffect hook for side effects\n\nWould you like me to explain any of these topics in more detail?',
-      timestamp: new Date().toISOString()
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
     }
-  ];
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/chat`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Map backend data to FE interface
+      return data.map((message: any) => ({
+        id: message.id,
+        role: message.role,
+        content: message.content,
+        timestamp: message.created_at
+      }));
+    } else {
+      throw new Error('Failed to fetch chat history');
+    }
+  } catch (error) {
+    console.error('Error fetching chat history:', error);
+    return [];
+  }
 };
 
-/**
- * Send chat message
- * Future: POST to Supabase Edge Function 'chat' (with AI integration)
- * Payload: { session_id, message, context }
- */
 export const sendChatMessage = async (
   sessionId: string,
   message: string
-): Promise<ChatMessage> => {
-  await new Promise(resolve => setTimeout(resolve, 1000));
-  
-  // Dummy AI response
-  const responses = [
-    'That\'s a great question! Let me help you understand that better...',
-    'Based on the session content, here\'s what I can tell you...',
-    'I can provide more context on that topic if you\'d like.',
-    'Let me break that down for you in simpler terms...'
-  ];
-  
-  return {
-    id: Date.now().toString(),
-    role: 'assistant',
-    content: responses[Math.floor(Math.random() * responses.length)],
-    timestamp: new Date().toISOString()
-  };
+): Promise<{ userMessage: ChatMessage; agentMessage: ChatMessage }> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/chat`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message }),
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Map backend data to FE interface
+      return {
+        userMessage: {
+          id: data.user_message.id,
+          role: data.user_message.role,
+          content: data.user_message.content,
+          timestamp: data.user_message.created_at
+        },
+        agentMessage: {
+          id: data.agent_message.id,
+          role: data.agent_message.role,
+          content: data.agent_message.content,
+          timestamp: data.agent_message.created_at
+        }
+      };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to send message');
+    }
+  } catch (error) {
+    console.error('Error sending chat message:', error);
+    throw error;
+  }
+};
+
+export const clearChatHistory = async (sessionId: string): Promise<void> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/chat`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to clear chat history');
+    }
+  } catch (error) {
+    console.error('Error clearing chat history:', error);
+    throw error;
+  }
 };

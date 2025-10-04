@@ -3,36 +3,36 @@ import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Bot, User } from 'lucide-react';
-import { getChatHistory, sendChatMessage, ChatMessage } from '@/services/apis';
+import { Send, Bot, User, Trash2 } from 'lucide-react';
+import { getChatHistory, sendChatMessage, clearChatHistory, ChatMessage } from '@/services/apis';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface AIAssistantProps {
   sessionId: string;
-  chatHistory?: ChatMessage[];
 }
 
-const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantProps) => {
+const AIAssistant = ({ sessionId }: AIAssistantProps) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [showClearDialog, setShowClearDialog] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (propChatHistory) {
-      // Parse chat history if needed
-      const parsed = propChatHistory.map((msg: any) => ({
-        id: msg.id,
-        role: msg.role,
-        content: msg.content,
-        timestamp: msg.timestamp
-      }));
-      setMessages(parsed);
-      setLoading(false);
-    } else {
-      loadChatHistory();
-    }
-  }, [propChatHistory]);
+    loadChatHistory();
+  }, [sessionId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -43,11 +43,28 @@ const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantPro
     const data = await getChatHistory(sessionId);
     setMessages(data);
     setLoading(false);
+    // Scroll to bottom after loading
+    setTimeout(scrollToBottom, 100);
+  };
+
+  const handleClearChat = async () => {
+    setClearing(true);
+    setShowClearDialog(false);
+    try {
+      await clearChatHistory(sessionId);
+      setMessages([]);
+      toast.success('Chat history cleared successfully');
+    } catch (error) {
+      console.error('Failed to clear chat history:', error);
+      toast.error('Failed to clear chat history');
+    } finally {
+      setClearing(false);
+    }
   };
 
   const scrollToBottom = () => {
     if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+      scrollRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   };
 
@@ -66,10 +83,13 @@ const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantPro
     setSending(true);
 
     try {
-      const aiResponse = await sendChatMessage(sessionId, input);
-      setMessages((prev) => [...prev, aiResponse]);
+      const result = await sendChatMessage(sessionId, input);
+      setMessages((prev) => [...prev, result.agentMessage]);
     } catch (error) {
       console.error('Failed to send message:', error);
+      // Remove the user message if sending failed
+      setMessages((prev) => prev.filter(msg => msg.id !== userMessage.id));
+      toast.error('Failed to send message');
     } finally {
       setSending(false);
     }
@@ -85,9 +105,22 @@ const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantPro
   return (
     <Card className="border-border bg-card h-full flex flex-col">
       <div className="p-4 border-b border-border">
-        <div className="flex items-center gap-2">
-          <Bot className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">AI Assistant</h3>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Bot className="h-5 w-5 text-primary" />
+            <h3 className="font-semibold">AI Assistant</h3>
+          </div>
+          {messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowClearDialog(true)}
+              disabled={clearing}
+              className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
         <p className="text-xs text-muted-foreground mt-1">
           Ask questions about the session content
@@ -103,6 +136,13 @@ const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantPro
                   <div className="h-16 bg-muted rounded"></div>
                 </div>
               ))}
+            </div>
+          ) : clearing ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-sm text-muted-foreground">Clearing chat history...</p>
+              </div>
             </div>
           ) : (
             messages.map((message) => (
@@ -171,6 +211,27 @@ const AIAssistant = ({ sessionId, chatHistory: propChatHistory }: AIAssistantPro
           </Button>
         </div>
       </div>
+
+      {/* Clear Chat Confirmation Dialog */}
+      <AlertDialog open={showClearDialog} onOpenChange={setShowClearDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Chat History</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to clear all chat messages for this session? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleClearChat}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Clear Chat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 };

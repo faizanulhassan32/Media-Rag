@@ -343,6 +343,81 @@ def delete_note_endpoint(note_id):
         print(f"Delete note error: {str(e)}")
         return jsonify({'error': 'Failed to delete note'}), 500
 
+@app.route('/sessions/<session_id>/chat', methods=['GET'])
+@jwt_required()
+def get_session_chat_endpoint(session_id):
+    print(f"===== get_session_chat_endpoint() =====")
+    try:
+        user_id = get_jwt_identity()
+        
+        result = get_session_chat(session_id, user_id)
+        
+        if result['success']:
+            return jsonify(result['chat_messages']), 200
+        else:
+            print(f"Failed to fetch chat: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Get session chat error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch chat'}), 500
+
+@app.route('/sessions/<session_id>/chat', methods=['POST'])
+@jwt_required()
+def send_chat_message_endpoint(session_id):
+    print(f"===== send_chat_message_endpoint() =====")
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        message = data.get('message')
+        
+        if not message or not message.strip():
+            return jsonify({'error': 'Message is required'}), 400
+        
+        # Store user message
+        user_result = create_chat_message(session_id, user_id, 'user', message.strip())
+        if not user_result['success']:
+            return jsonify({'error': user_result['error']}), 400
+        
+        # Store agent response (dummy for now)
+        agent_content = "Implementation pending"
+        agent_result = create_chat_message(session_id, user_id, 'assistant', agent_content)
+        if not agent_result['success']:
+            return jsonify({'error': agent_result['error']}), 400
+        
+        # Return both messages
+        return jsonify({
+            'user_message': user_result['message'],
+            'agent_message': agent_result['message']
+        }), 201
+            
+    except Exception as e:
+        print(f"Send chat message error: {str(e)}")
+        return jsonify({'error': 'Failed to send message'}), 500
+
+@app.route('/sessions/<session_id>/chat', methods=['DELETE'])
+@jwt_required()
+def clear_chat_history_endpoint(session_id):
+    print(f"===== clear_chat_history_endpoint() =====")
+    try:
+        user_id = get_jwt_identity()
+        
+        result = delete_session_chat(session_id, user_id)
+        
+        if result['success']:
+            return jsonify({'message': 'Chat history cleared successfully'}), 200
+        else:
+            print(f"Failed to clear chat history: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Clear chat history error: {str(e)}")
+        return jsonify({'error': 'Failed to clear chat history'}), 500
+
 
 
 

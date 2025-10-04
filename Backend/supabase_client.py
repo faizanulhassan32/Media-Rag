@@ -454,4 +454,75 @@ def delete_note(note_id, user_id, session_id):
         print(f"Error deleting note: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+def get_session_chat(session_id, user_id):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        chat_result = supabase_client.table('session_chat').select('*').eq('session_id', session_id).order('created_at', desc=False).execute()
+        
+        chat_messages = chat_result.data if chat_result.data else []
+        return {'success': True, 'chat_messages': chat_messages}
+        
+    except Exception as e:
+        print(f"Error fetching session chat: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def create_chat_message(session_id, user_id, role, content, metadata=None):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        message_data = {
+            'session_id': session_id,
+            'user_id': user_id,
+            'role': role,
+            'content': content,
+            'metadata': json.dumps(metadata) if metadata else None
+        }
+        
+        result = supabase_client.table('session_chat').insert(message_data).execute()
+        
+        if result.data:
+            message = result.data[0]
+            print(f"Chat message created successfully: {message['id']}")
+            return {
+                'success': True,
+                'message': {
+                    'id': message['id'],
+                    'session_id': message['session_id'],
+                    'user_id': message['user_id'],
+                    'role': message['role'],
+                    'content': message['content'],
+                    'metadata': message['metadata'],
+                    'created_at': message['created_at']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'Failed to create chat message'}
+            
+    except Exception as e:
+        print(f"Error creating chat message: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def delete_session_chat(session_id, user_id):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        result = supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
+        
+        print(f"Chat messages deleted successfully for session: {session_id}")
+        return {'success': True}
+            
+    except Exception as e:
+        print(f"Error deleting chat messages: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 

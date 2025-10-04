@@ -120,7 +120,7 @@ const SessionDetails = () => {
 
           {/* Right Section - 35% */}
           <div style={{ width: '35%' }}>
-            <AIAssistant sessionId={session.id} chatHistory={session.chat_history} />
+            <AIAssistant sessionId={session.id} />
           </div>
         </div>
       </main>

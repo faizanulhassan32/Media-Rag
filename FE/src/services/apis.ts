@@ -6,7 +6,6 @@ export interface Session {
   fileName: string;
   fileSize: string;
   duration: string;
-  status: 'processing' | 'completed' | 'failed' | 'unknown';
   videoUrl?: string;
   youtubeUrl?: string;
   transcriptionLanguage?: string;
@@ -37,7 +36,6 @@ export interface ChatMessage {
 export interface SessionDetailsData {
   id: string;
   title: string;
-  status: string;
   created_at: string;
   updated_at: string;
   media: any;
@@ -123,7 +121,6 @@ export const getSessions = async (): Promise<Session[]> => {
         fileName: session.file_name || 'Unknown',
         fileSize: session.file_size ? `${(session.file_size / (1024 * 1024)).toFixed(1)} MB` : 'Unknown',
         duration: session.duration_seconds ? `${Math.floor(session.duration_seconds / 60)}:${(session.duration_seconds % 60).toString().padStart(2, '0')}` : 'Unknown',
-        status: session.processing_status || session.status || 'unknown',
         videoUrl: session.storage_path,
         youtubeUrl: session.youtube_id ? `https://youtube.com/watch?v=${session.youtube_id}` : undefined,
         transcriptionLanguage: session.transcription_language,
@@ -164,7 +161,6 @@ export const getSessionById = async (id: string): Promise<Session | null> => {
         fileName: media.file_name || 'Unknown',
         fileSize: media.file_size ? `${(media.file_size / (1024 * 1024)).toFixed(1)} MB` : 'Unknown',
         duration: media.duration_seconds ? `${Math.floor(media.duration_seconds / 60)}:${(media.duration_seconds % 60).toString().padStart(2, '0')}` : 'Unknown',
-        status: media.processing_status || data.status || 'unknown',
         videoUrl: media.storage_path,
         youtubeUrl: media.youtube_id ? `https://youtube.com/watch?v=${media.youtube_id}` : undefined,
         transcriptionLanguage: media.transcription_language,
@@ -195,10 +191,8 @@ export const createSession = async (data: {
     formData.append('categories', data.categories.join(',')); // Join categories with comma
 
     if (data.file) {
-      formData.append('media_type', 'file');
       formData.append('file', data.file);
     } else if (data.youtubeUrl) {
-      formData.append('media_type', 'url');
       formData.append('url', data.youtubeUrl);
     } else {
       throw new Error('Either file or youtubeUrl must be provided');
@@ -214,18 +208,21 @@ export const createSession = async (data: {
 
     if (response.ok) {
       const result = await response.json();
-      // Map to FE Session interface
+      // Map the complete session data from backend to FE Session interface
+      const sessionData = result.session;
+      const media = sessionData.media || {};
+      
       return {
-        id: result.id,
-        title: result.title,
-        categories: data.categories, // Use the sent categories
-        createdAt: new Date(result.created_at).toISOString().split('T')[0],
-        fileName: result.media_type === 'file' ? 'Uploaded file' : 'YouTube video',
-        fileSize: 'Processing...',
-        duration: 'Processing...',
-        status: 'processing',
-        videoUrl: result.media_url,
-        youtubeUrl: result.media_type === 'url' ? result.media_url : undefined,
+        id: sessionData.id,
+        title: sessionData.title,
+        categories: sessionData.category ? sessionData.category.split(',').map((c: string) => c.trim()) : data.categories,
+        createdAt: new Date(sessionData.created_at).toISOString().split('T')[0],
+        fileName: media.file_name || (data.file ? 'Uploaded file' : 'YouTube video'),
+        fileSize: media.file_size ? `${(media.file_size / (1024 * 1024)).toFixed(1)} MB` : 'Unknown',
+        duration: media.duration_seconds ? `${Math.floor(media.duration_seconds / 60)}:${(media.duration_seconds % 60).toString().padStart(2, '0')}` : 'Unknown',
+        videoUrl: media.storage_path,
+        youtubeUrl: media.youtube_id ? `https://youtube.com/watch?v=${media.youtube_id}` : undefined,
+        transcriptionLanguage: media.transcription_language,
       };
     } else {
       const error = await response.json();
@@ -261,6 +258,69 @@ export const getSessionDetails = async (id: string): Promise<SessionDetailsData 
   } catch (error) {
     console.error('Error fetching session details:', error);
     return null;
+  }
+};
+
+export const updateSession = async (id: string, data: { title?: string; category?: string }): Promise<Session> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      // Map to FE Session interface
+      return {
+        id: result.session.id,
+        title: result.session.title,
+        categories: result.session.category ? result.session.category.split(',').map((c: string) => c.trim()) : [],
+        createdAt: new Date(result.session.updated_at).toISOString().split('T')[0],
+        fileName: 'Updated session',
+        fileSize: 'Unknown',
+        duration: 'Unknown',
+      };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to update session');
+    }
+  } catch (error) {
+    console.error('Error updating session:', error);
+    throw error;
+  }
+};
+
+export const deleteSession = async (id: string): Promise<void> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to delete session');
+    }
+  } catch (error) {
+    console.error('Error deleting session:', error);
+    throw error;
   }
 };
 

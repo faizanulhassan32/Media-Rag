@@ -16,6 +16,7 @@ CORS(app)
 jwt = JWTManager(app)
 
 
+
 @app.route('/auth/signup', methods=['POST'])
 def signup():
     print("===== signup() =====")
@@ -84,6 +85,7 @@ def login():
         return jsonify({'error': 'Login failed'}), 401
 
 
+
 @app.route('/sessions', methods=['GET'])
 @jwt_required()
 def list_sessions():
@@ -113,18 +115,18 @@ def create_session():
         # Handle multipart form data for file uploads
         title = request.form.get('title', 'New Session')
         categories = request.form.get('categories')
-        media_type = request.form.get('media_type')  # 'file' or 'url'
         
         media_url = None
+        media_type = None
         
-        if media_type == 'url':
+        # Auto-detect media type based on what's provided
+        if 'url' in request.form and request.form.get('url'):
+            # YouTube URL provided
+            media_type = 'url'
             media_url = request.form.get('url')
-            if not media_url:
-                return jsonify({'error': 'URL is required when media_type is url'}), 400
-        elif media_type == 'file':
-            if 'file' not in request.files:
-                return jsonify({'error': 'File is required when media_type is file'}), 400
-            
+        elif 'file' in request.files:
+            # File upload provided
+            media_type = 'file'
             file = request.files['file']
             if file.filename == '':
                 return jsonify({'error': 'No file selected'}), 400
@@ -135,20 +137,28 @@ def create_session():
                 return jsonify({'error': upload_result['error']}), 400
             media_url = upload_result['url']
         else:
-            return jsonify({'error': 'media_type must be either "file" or "url"'}), 400
+            return jsonify({'error': 'Either file or url must be provided'}), 400
         
         result = create_session_with_media(user_id, title, media_url, media_type, 
                                          upload_result if media_type == 'file' else None, categories)
         
         if result['success']:
-            return jsonify({
-                'id': result['session']['id'],
-                'title': result['session']['title'],
-                'media_url': result['session']['media_url'],
-                'media_type': result['session']['media_type'],
-                'created_at': result['session']['created_at'],
-                'message': 'Session created successfully'
-            }), 201
+            # Get the complete session details including media info
+            session_details = get_session_details(result['session']['id'], user_id)
+            if session_details['success']:
+                return jsonify({
+                    'session': session_details['session'],
+                    'message': 'Session created successfully'
+                }), 201
+            else:
+                # Fallback to basic response if details fetch fails
+                return jsonify({
+                    'id': result['session']['id'],
+                    'title': result['session']['title'],
+                    'media_url': result['session']['media_url'],
+                    'created_at': result['session']['created_at'],
+                    'message': 'Session created successfully'
+                }), 201
         else:
             print(f"Session creation failed: {result['error']}")
             return jsonify({'error': result['error']}), 400
@@ -160,7 +170,7 @@ def create_session():
 @app.route('/sessions/<session_id>', methods=['GET'])
 @jwt_required()
 def get_session_details_endpoint(session_id):
-    print(f"===== get_session_details() =====")
+    print(f"===== get_session_details_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         
@@ -176,10 +186,42 @@ def get_session_details_endpoint(session_id):
         print(f"Get session details error: {str(e)}")
         return jsonify({'error': 'Failed to fetch session details'}), 500
 
+@app.route('/sessions/<session_id>', methods=['PUT'])
+@jwt_required()
+def update_session_endpoint(session_id):
+    print(f"===== update_session_endpoint() =====")
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        title = data.get('title')
+        category = data.get('category')
+        
+        if title is None and category is None:
+            return jsonify({'error': 'At least one field (title or category) must be provided'}), 400
+        
+        result = update_session(session_id, user_id, title, category)
+        
+        if result['success']:
+            return jsonify({
+                'session': result['session'],
+                'message': 'Session updated successfully'
+            }), 200
+        else:
+            print(f"Failed to update session: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Update session error: {str(e)}")
+        return jsonify({'error': 'Failed to update session'}), 500
+
 @app.route('/sessions/<session_id>', methods=['DELETE'])
 @jwt_required()
 def delete_session_endpoint(session_id):
-    print(f"===== delete_session({session_id}) =====")
+    print(f"===== delete_session_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         
@@ -196,10 +238,11 @@ def delete_session_endpoint(session_id):
         return jsonify({'error': 'Failed to delete session'}), 500
 
 
+
 @app.route('/sessions/<session_id>/notes', methods=['GET'])
 @jwt_required()
 def get_session_notes_endpoint(session_id):
-    print(f"===== get_session_notes({session_id}) =====")
+    print(f"===== get_session_notes_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         
@@ -218,7 +261,7 @@ def get_session_notes_endpoint(session_id):
 @app.route('/sessions/<session_id>/notes', methods=['POST'])
 @jwt_required()
 def create_note_endpoint(session_id):
-    print(f"===== create_note({session_id}) =====")
+    print(f"===== create_note_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         data = request.get_json()
@@ -247,7 +290,7 @@ def create_note_endpoint(session_id):
 @app.route('/notes/<note_id>', methods=['PUT'])
 @jwt_required()
 def update_note_endpoint(note_id):
-    print(f"===== update_note({note_id}) =====")
+    print(f"===== update_note_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         data = request.get_json()
@@ -279,7 +322,7 @@ def update_note_endpoint(note_id):
 @app.route('/notes/<note_id>', methods=['DELETE'])
 @jwt_required()
 def delete_note_endpoint(note_id):
-    print(f"===== delete_note({note_id}) =====")
+    print(f"===== delete_note_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         data = request.get_json() or {}
@@ -299,6 +342,9 @@ def delete_note_endpoint(note_id):
     except Exception as e:
         print(f"Delete note error: {str(e)}")
         return jsonify({'error': 'Failed to delete note'}), 500
+
+
+
 
 @app.route('/health', methods=['GET'])
 def health_check():

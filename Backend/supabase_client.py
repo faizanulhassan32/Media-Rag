@@ -136,7 +136,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
         
         media_data = {
             'session_id': session['id'],
-            'source_type': media_type,
             'source_url': media_url
         }
         
@@ -148,8 +147,7 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             media_data.update({
                 'storage_path': upload_details['storage_path'],
                 'file_name': upload_details['file_name'],
-                'file_size': upload_details['file_size'],
-                'processing_status': 'completed' if upload_details.get('transcription') else 'pending'
+                'file_size': upload_details['file_size']
             })
             
             if upload_details.get('transcription'):
@@ -171,7 +169,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
                     'title': session['title'],
                     'user_id': session['user_id'],
                     'media_url': media_url,
-                    'media_type': media_type,
                     'created_at': session['created_at']
                 }
             }
@@ -211,7 +208,6 @@ def get_session_details(session_id, user_id):
             'session': {
                 'id': session['id'],
                 'title': session['title'],
-                'status': session['status'],
                 'created_at': session['created_at'],
                 'updated_at': session['updated_at'],
                 'media': media,
@@ -248,6 +244,47 @@ def create_session(user_id, title='New Session'):
             
     except Exception as e:
         print(f"Error creating session: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def update_session(session_id, user_id, title=None, category=None):
+    try:
+        # Check if session exists and belongs to user
+        session_result = supabase_client.table('sessions').select('*').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        update_data = {}
+        if title is not None:
+            update_data['title'] = title
+        if category is not None:
+            update_data['category'] = category
+        
+        if not update_data:
+            return {'success': False, 'error': 'No fields to update'}
+        
+        update_data['updated_at'] = 'now()'
+        
+        result = supabase_client.table('sessions').update(update_data).eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if result.data:
+            session = result.data[0]
+            print(f"Session updated successfully: {session['id']}")
+            return {
+                'success': True,
+                'session': {
+                    'id': session['id'],
+                    'title': session['title'],
+                    'category': session.get('category', ''),
+                    'user_id': session['user_id'],
+                    'updated_at': session['updated_at']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'Failed to update session'}
+            
+    except Exception as e:
+        print(f"Error updating session: {str(e)}")
         return {'success': False, 'error': str(e)}
 
 def delete_session(session_id, user_id):
@@ -287,8 +324,8 @@ def delete_session(session_id, user_id):
 def get_user_sessions(user_id):
     try:
         result = supabase_client.table('sessions').select(
-            'id, title, user_id, category, status, created_at, updated_at, '
-            'session_media(id, file_name, file_size, duration_seconds, processing_status, transcription_language, source_type, source_url, youtube_id, storage_path)'
+            'id, title, user_id, category, created_at, updated_at, '
+            'session_media(id, file_name, file_size, duration_seconds, transcription_language, source_url, youtube_id, storage_path)'
         ).eq('user_id', user_id).order('created_at', desc=True).execute()
         
         if result.data:
@@ -300,14 +337,11 @@ def get_user_sessions(user_id):
                     'title': session['title'],
                     'user_id': session['user_id'],
                     'category': session.get('category', ''),
-                    'status': session['status'],
                     'created_at': session['created_at'],
                     'file_name': media.get('file_name'),
                     'file_size': media.get('file_size'),
                     'duration_seconds': media.get('duration_seconds'),
-                    'processing_status': media.get('processing_status'),
                     'transcription_language': media.get('transcription_language'),
-                    'source_type': media.get('source_type'),
                     'source_url': media.get('source_url'),
                     'youtube_id': media.get('youtube_id'),
                     'storage_path': media.get('storage_path')

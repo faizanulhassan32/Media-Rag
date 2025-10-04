@@ -97,13 +97,11 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
 
   if (loading) {
     return (
-      <div className="space-y-3">
-        {[1, 2].map((i) => (
-          <div key={i} className="animate-pulse">
-            <div className="h-4 bg-muted rounded w-1/4 mb-2"></div>
-            <div className="h-3 bg-muted rounded w-full"></div>
-          </div>
-        ))}
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-2 text-sm text-muted-foreground">Loading notes...</p>
+        </div>
       </div>
     );
   }

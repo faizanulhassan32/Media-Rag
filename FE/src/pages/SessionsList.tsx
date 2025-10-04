@@ -3,9 +3,27 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Video, LogOut, Clock, HardDrive, FileVideo } from 'lucide-react';
-import { getSessions, Session } from '@/services/apis';
+import { Plus, Video, LogOut, Clock, HardDrive, FileVideo, Edit, Trash2, MoreVertical } from 'lucide-react';
+import { getSessions, Session, updateSession, deleteSession, createSession } from '@/services/apis';
 import AddSessionModal from '@/components/AddSessionModal';
+import EditSessionModal from '@/components/EditSessionModal';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
 
 const SessionsList = () => {
   const navigate = useNavigate();
@@ -14,6 +32,12 @@ const SessionsList = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [editingSession, setEditingSession] = useState<Session | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
     loadSessions();
@@ -26,26 +50,69 @@ const SessionsList = () => {
     setLoading(false);
   };
 
-  const handleAddSession = (newSession: Session) => {
-    setSessions([newSession, ...sessions]);
+  const handleAddSession = async (data: { title: string; categories: string[]; file?: File; youtubeUrl?: string }) => {
+    setIsCreating(true);
     setShowAddModal(false);
+    try {
+      const newSession = await createSession(data);
+      setSessions([newSession, ...sessions]);
+      toast.success('Session created successfully!');
+    } catch (error) {
+      console.error('Error creating session:', error);
+      toast.error('Failed to create session');
+      setShowAddModal(true); // Re-open modal on error
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleEditSession = (session: Session) => {
+    setEditingSession(session);
+  };
+
+  const handleUpdateSession = async (updatedSession: Session) => {
+    setIsUpdating(true);
+    try {
+      await updateSession(updatedSession.id, {
+        title: updatedSession.title,
+        category: updatedSession.categories.join(', '),
+      });
+      setSessions(sessions.map(s => s.id === updatedSession.id ? updatedSession : s));
+      setEditingSession(null);
+      toast.success('Session updated successfully');
+    } catch (error) {
+      console.error('Error updating session:', error);
+      toast.error('Failed to update session');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteSession = (session: Session) => {
+    setSessionToDelete(session);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDeleteSession = async () => {
+    if (!sessionToDelete) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteSession(sessionToDelete.id);
+      setSessions(sessions.filter(s => s.id !== sessionToDelete.id));
+      setShowDeleteDialog(false);
+      setSessionToDelete(null);
+      toast.success('Session deleted successfully');
+    } catch (error) {
+      console.error('Error deleting session:', error);
+      toast.error('Failed to delete session');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleLogout = () => {
     navigate('/');
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-secondary text-secondary-foreground';
-      case 'processing':
-        return 'bg-primary/20 text-primary';
-      case 'failed':
-        return 'bg-destructive text-destructive-foreground';
-      default:
-        return 'bg-muted text-muted-foreground';
-    }
   };
 
   // Get unique categories from all sessions
@@ -83,7 +150,18 @@ const SessionsList = () => {
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 relative">
+        {/* Loading Overlay */}
+        {(isDeleting || isUpdating || isCreating) && (
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-20 rounded-lg">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+              <p className="mt-4 text-muted-foreground">
+                {isCreating ? 'Creating session...' : isDeleting ? 'Deleting session...' : 'Updating session...'}
+              </p>
+            </div>
+          </div>
+        )}
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-3xl font-bold">Sessions</h2>
@@ -171,24 +249,46 @@ const SessionsList = () => {
             {filteredSessions.map((session, index) => (
               <Card
                 key={session.id}
-                className="border-border bg-card hover:border-primary/50 transition-all cursor-pointer group animate-fade-in"
+                className="border-border bg-card hover:border-primary/50 transition-all cursor-pointer group animate-fade-in relative"
                 style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => navigate(`/session/${session.id}`)}
               >
                 <CardHeader>
                   <div className="flex items-start justify-between mb-2">
-                    <CardTitle className="text-lg group-hover:text-primary transition-colors">
+                    <CardTitle className="text-lg group-hover:text-primary transition-colors flex-1 pr-8">
                       {session.title}
                     </CardTitle>
                     <div className="flex items-center gap-2">
                       {session.transcriptionLanguage && (
-                        <Badge className="bg-purple-100 text-black border-purple-200 text-xs">
+                        <Badge className="bg-secondary text-secondary-foreground text-xs">
                           {new Intl.DisplayNames(['en'], { type: 'language' }).of(session.transcriptionLanguage) || session.transcriptionLanguage}
                         </Badge>
                       )}
-                      <Badge className={getStatusColor(session.status)}>
-                        {session.status}
-                      </Badge>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEditSession(session); }}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={(e) => { e.stopPropagation(); handleDeleteSession(session); }}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1 mb-2">
@@ -235,6 +335,39 @@ const SessionsList = () => {
         onSuccess={handleAddSession}
         availableCategories={allCategories.slice(1)} // Exclude 'All'
       />
+
+      {/* Edit Session Modal */}
+      {editingSession && (
+        <EditSessionModal
+          open={!!editingSession}
+          onClose={() => setEditingSession(null)}
+          onSuccess={handleUpdateSession}
+          session={editingSession}
+          availableCategories={allCategories.slice(1)} // Exclude 'All'
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Session</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{sessionToDelete?.title}"? This action cannot be undone and will permanently remove all associated notes, chat history, and media files.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteSession}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

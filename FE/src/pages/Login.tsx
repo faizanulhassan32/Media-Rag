@@ -50,8 +50,20 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
+    <div className="min-h-screen flex flex-col bg-background p-4">
+      {/* Centered Header */}
+      <div className="flex items-center justify-center py-8">
+        <div className="flex items-center gap-2">
+          <Video className="h-8 w-8 text-primary" />
+          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            VidVerse
+          </h1>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
         {/* Left Side - Auth Forms */}
         <div className="relative overflow-hidden">
           {/* Login Form */}
@@ -62,13 +74,6 @@ const Login = () => {
                 : '-translate-x-full opacity-0 absolute inset-0'
             }`}
           >
-            <div className="flex items-center justify-center mb-6 gap-2 lg:hidden">
-              <Video className="h-8 w-8 text-primary" />
-              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                VidVerse
-              </h1>
-            </div>
-
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-2xl">Welcome Back</CardTitle>
@@ -138,13 +143,6 @@ const Login = () => {
                 : 'translate-x-full opacity-0 absolute inset-0'
             }`}
           >
-            <div className="flex items-center justify-center mb-6 gap-2 lg:hidden">
-              <Video className="h-8 w-8 text-primary" />
-              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                VidVerse
-              </h1>
-            </div>
-
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-2xl">Create Account</CardTitle>
@@ -251,13 +249,6 @@ const Login = () => {
 
         {/* Right Side - Info Card */}
         <div className="hidden lg:block">
-          <div className="flex items-center justify-center mb-8 gap-2">
-            <Video className="h-10 w-10 text-primary" />
-            <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              VidVerse
-            </h1>
-          </div>
-
           <Card className="border-border bg-gradient-card">
             <CardHeader>
               <CardTitle className="text-2xl mb-2">
@@ -320,6 +311,7 @@ const Login = () => {
             </CardContent>
           </Card>
         </div>
+      </div>
       </div>
     </div>
   );

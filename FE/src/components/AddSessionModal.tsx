@@ -6,12 +6,18 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Upload, Link as LinkIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { createSession, Session } from '@/services/apis';
+
+interface CreateSessionData {
+  title: string;
+  categories: string[];
+  file?: File;
+  youtubeUrl?: string;
+}
 
 interface AddSessionModalProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (session: Session) => void;
+  onSuccess: (data: CreateSessionData) => void;
   availableCategories?: string[];
 }
 
@@ -22,7 +28,6 @@ const AddSessionModal = ({ open, onClose, onSuccess, availableCategories = [] }:
   const [file, setFile] = useState<File | null>(null);
   const [youtubeLink, setYoutubeLink] = useState('');
   const [uploadType, setUploadType] = useState<'file' | 'youtube'>('file');
-  const [loading, setLoading] = useState(false);
 
   const categories = availableCategories;
 
@@ -73,22 +78,13 @@ const AddSessionModal = ({ open, onClose, onSuccess, availableCategories = [] }:
       return;
     }
 
-    setLoading(true);
-    try {
-      const newSession = await createSession({
-        title,
-        categories: selectedCategories,
-        file: uploadType === 'file' ? file! : undefined,
-        youtubeUrl: uploadType === 'youtube' ? youtubeLink : undefined,
-      });
-      toast.success('Session created successfully!');
-      onSuccess(newSession);
-      handleClose();
-    } catch (error) {
-      toast.error('Failed to create session');
-    } finally {
-      setLoading(false);
-    }
+    onSuccess({
+      title,
+      categories: selectedCategories,
+      file: uploadType === 'file' ? file! : undefined,
+      youtubeUrl: uploadType === 'youtube' ? youtubeLink : undefined,
+    });
+    handleClose();
   };
 
   const handleClose = () => {
@@ -263,16 +259,14 @@ const AddSessionModal = ({ open, onClose, onSuccess, availableCategories = [] }:
               variant="outline"
               onClick={handleClose}
               className="flex-1"
-              disabled={loading}
             >
               Cancel
             </Button>
             <Button
               type="submit"
               className="flex-1 bg-gradient-primary hover:opacity-90"
-              disabled={loading}
             >
-              {loading ? 'Creating...' : 'Create Session'}
+              Create Session
             </Button>
           </div>
         </form>

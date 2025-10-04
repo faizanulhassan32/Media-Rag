@@ -29,6 +29,7 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [clearing, setClearing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     loadChatHistory();
@@ -80,6 +81,9 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
 
     setMessages([...messages, userMessage]);
     setInput('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
     setSending(true);
 
     try {
@@ -92,6 +96,15 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
       toast.error('Failed to send message');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(e.target.value);
+    // Simple auto-resize
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
     }
   };
 
@@ -148,9 +161,8 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
             messages.map((message) => (
               <div
                 key={message.id}
-                className={`flex gap-3 ${
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
-                }`}
+                className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'
+                  }`}
               >
                 {message.role === 'assistant' && (
                   <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -158,13 +170,12 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
                   </div>
                 )}
                 <div
-                  className={`rounded-lg p-3 max-w-[85%] ${
-                    message.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
-                  }`}
+                  className={`rounded-lg p-3 max-w-[85%] break-words ${message.role === 'user'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted'
+                    }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
                 </div>
                 {message.role === 'user' && (
                   <div className="h-8 w-8 rounded-full bg-secondary/10 flex items-center justify-center flex-shrink-0">
@@ -195,11 +206,13 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
       <div className="p-4 border-t border-border">
         <div className="flex gap-2">
           <Textarea
+            ref={textareaRef}
             placeholder="Ask a question..."
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            rows={1}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            className="min-h-[60px] resize-none bg-muted"
+            className="min-h-0 leading-tight py-2 resize-none bg-muted overflow-hidden"
             disabled={sending}
           />
           <Button

@@ -108,14 +108,16 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
 
   return (
     <div className="space-y-4">
-      <Button
-        onClick={() => setIsAdding(true)}
-        size="sm"
-        className="bg-gradient-primary hover:opacity-90"
-      >
-        <Plus className="h-4 w-4 mr-2" />
-        Add Note
-      </Button>
+      <div className="flex justify-end">
+        <Button
+          onClick={() => setIsAdding(true)}
+          size="sm"
+          className="bg-gradient-primary hover:opacity-90"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Add Note
+        </Button>
+      </div>
 
       {isAdding && (
         <div className="border border-border rounded-lg p-3 space-y-2 bg-muted/30">

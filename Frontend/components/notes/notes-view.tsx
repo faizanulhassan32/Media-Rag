@@ -1,21 +1,13 @@
 "use client"
 
-import useSWR, { useSWRConfig } from "swr"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { apis } from "@/lib/apis"
 import type { Note } from "@/lib/types"
-import { Separator } from "@/components/ui/separator"
 
 export function NotesView({ videoId, initialNotes }: { videoId: string; initialNotes: Note[] }) {
-  const { mutate } = useSWRConfig()
-  const { data } = useSWR<{ notes: Note[] }>(["/videos/:id/notes", videoId], ([, id]) => apis.getNotes(id), {
-    fallbackData: { notes: initialNotes || [] },
-  })
-  const notes = data?.notes ?? []
-
+  const [notes, setNotes] = useState<Note[]>(initialNotes || [])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<{ timestamp: string; text: string }>({ timestamp: "", text: "" })
 
@@ -24,59 +16,62 @@ export function NotesView({ videoId, initialNotes }: { videoId: string; initialN
     setEditingId(null)
   }
 
-  async function createNote() {
+  function createNote() {
     if (!form.text.trim()) return
-    await apis.createNote(videoId, { timestamp: form.timestamp || null, text: form.text })
+    const newNote: Note = {
+      id: Date.now().toString(),
+      timestamp: form.timestamp || null,
+      text: form.text,
+      created_at: new Date().toISOString()
+    }
+    setNotes(prev => [...prev, newNote])
     reset()
-    mutate(["/videos/:id/notes", videoId])
   }
 
-  async function updateNote(id: string) {
-    await apis.updateNote(videoId, id, { timestamp: form.timestamp || null, text: form.text })
+  function updateNote(id: string) {
+    setNotes(prev => prev.map(note =>
+      note.id === id
+        ? { ...note, timestamp: form.timestamp || null, text: form.text }
+        : note
+    ))
     reset()
-    mutate(["/videos/:id/notes", videoId])
   }
 
-  async function deleteNote(id: string) {
-    await apis.deleteNote(videoId, id)
-    mutate(["/videos/:id/notes", videoId])
+  function deleteNote(id: string) {
+    setNotes(prev => prev.filter(note => note.id !== id))
   }
 
   return (
-    <div className="p-2">
-      <div className="rounded-md border p-3">
-        <div className="grid gap-2">
-          <Input
-            placeholder="Timestamp (e.g. 03:42)"
-            value={form.timestamp}
-            onChange={(e) => setForm((f) => ({ ...f, timestamp: e.target.value }))}
-          />
-          <Textarea
-            placeholder="Write a note for this moment…"
-            value={form.text}
-            onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
-          />
-          <div className="flex justify-end gap-2">
-            {editingId ? (
-              <>
-                <Button variant="secondary" onClick={reset}>
-                  Cancel
-                </Button>
-                <Button onClick={() => updateNote(editingId)}>Save changes</Button>
-              </>
-            ) : (
-              <Button onClick={createNote}>Add note</Button>
-            )}
-          </div>
+    <div className="space-y-4">
+      <div className="grid gap-3">
+        <Input
+          placeholder="Timestamp (e.g. 03:42)"
+          value={form.timestamp}
+          onChange={(e) => setForm((f) => ({ ...f, timestamp: e.target.value }))}
+        />
+        <Textarea
+          placeholder="Write a note for this moment…"
+          value={form.text}
+          onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
+        />
+        <div className="flex justify-end">
+          {editingId ? (
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={reset}>
+                Cancel
+              </Button>
+              <Button onClick={() => updateNote(editingId)}>Save changes</Button>
+            </div>
+          ) : (
+            <Button onClick={createNote}>Add note</Button>
+          )}
         </div>
       </div>
 
-      <Separator className="my-4" />
-
-      <ul className="grid gap-2">
+      <div className="space-y-3">
         {notes.map((n) => (
-          <li key={n.id} className="rounded-md border p-3">
-            <div className="flex items-center justify-between">
+          <div key={n.id} className="rounded-md border p-3">
+            <div className="flex items-center justify-between mb-2">
               <div className="text-xs text-muted-foreground">{n.timestamp || "No timestamp"}</div>
               <div className="flex items-center gap-2">
                 <Button
@@ -94,10 +89,10 @@ export function NotesView({ videoId, initialNotes }: { videoId: string; initialN
                 </Button>
               </div>
             </div>
-            <p className="mt-2 leading-relaxed">{n.text}</p>
-          </li>
+            <p className="leading-relaxed">{n.text}</p>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   )
 }

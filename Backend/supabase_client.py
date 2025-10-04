@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 from config import *
 import bcrypt
@@ -54,7 +55,6 @@ def login_user(email, password):
         
         # Verify password
         if bcrypt.checkpw(password.encode('utf-8'), stored_password_hash.encode('utf-8')):
-            print(f"Login successful for user: {user['id']}")
             return {
                 'success': True,
                 'user': {
@@ -141,8 +141,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
         }
         
         if media_type == 'url':
-            # Extract YouTube ID if it's a YouTube URL
-            import re
             youtube_match = re.search(r'(?:youtube\.com/watch\?v=|youtu\.be/)([^&\n?#]+)', media_url)
             if youtube_match:
                 media_data['youtube_id'] = youtube_match.group(1)
@@ -154,15 +152,14 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
                 'processing_status': 'completed' if upload_details.get('transcription') else 'pending'
             })
             
-            # Add transcription if available
             if upload_details.get('transcription'):
-                media_data['transcription'] = upload_details['transcription']
+                # Convert transcription array to JSON string for storage
+                import json
+                media_data['transcription'] = json.dumps(upload_details['transcription'])
             
-            # Add detected language if available
             if upload_details.get('detected_language'):
                 media_data['transcription_language'] = upload_details['detected_language']
             
-            # Add duration if available
             if upload_details.get('duration'):
                 media_data['duration_seconds'] = int(upload_details['duration'])
         
@@ -189,7 +186,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
 
 def get_session_details(session_id, user_id):
     try:
-        # Get session info
         session_result = supabase_client.table('sessions').select('*').eq('id', session_id).eq('user_id', user_id).execute()
         
         if not session_result.data:
@@ -197,15 +193,21 @@ def get_session_details(session_id, user_id):
         
         session = session_result.data[0]
         
-        # Get session media details
         media_result = supabase_client.table('session_media').select('*').eq('session_id', session_id).execute()
         media = media_result.data[0] if media_result.data else None
         
-        # Get session notes
+        # Parse transcription JSON string back to array if it exists
+        if media and media.get('transcription'):
+            try:
+                import json
+                media['transcription'] = json.loads(media['transcription'])
+            except (json.JSONDecodeError, TypeError):
+                # If parsing fails, keep as string for backward compatibility
+                pass
+        
         notes_result = supabase_client.table('session_notes').select('*').eq('session_id', session_id).order('created_at', desc=True).execute()
         notes = notes_result.data if notes_result.data else []
         
-        # Get chat history
         chat_result = supabase_client.table('session_chat').select('*').eq('session_id', session_id).order('created_at', desc=False).execute()
         chat_history = chat_result.data if chat_result.data else []
         
@@ -270,7 +272,6 @@ def delete_session(session_id, user_id):
                 if media.get('storage_path'):
                     try:
                         supabase_client.storage.from_("media").remove([media['storage_path']])
-                        print(f"Deleted media file: {media['storage_path']}")
                     except Exception as storage_error:
                         print(f"Failed to delete media file {media['storage_path']}: {str(storage_error)}")
         
@@ -283,7 +284,6 @@ def delete_session(session_id, user_id):
         result = supabase_client.table('sessions').delete().eq('id', session_id).eq('user_id', user_id).execute()
         
         if result:
-            print(f"Session deleted successfully: {session_id}")
             return {'success': True}
         else:
             return {'success': False, 'error': 'Failed to delete session'}
@@ -305,7 +305,6 @@ def get_user_sessions(user_id):
                     'user_id': session['user_id'],
                     'created_at': session['created_at']
                 })
-            print(f"Found {len(sessions)} sessions for user: {user_id}")
             return {'success': True, 'sessions': sessions}
         else:
             print(f"No sessions found for user: {user_id}")

@@ -23,10 +23,12 @@ function AppContent() {
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null)
   const { toast } = useToast()
 
-  // Reset selection when token changes (login/logout)
-  useEffect(() => {
-    setSelectedSession(null)
-  }, [token])
+  // Check if session details are loading
+  const { isLoading: isSessionLoading } = useSWR(
+    selectedSession ? [`/sessions/${selectedSession}`, selectedSession] : null,
+    ([, id]) => apis.getSessionDetails(id),
+    { revalidateOnFocus: false }
+  )
 
   // Fetch user's sessions
   const { data: sessions, isLoading, mutate: mutateSessions } = useSWR(
@@ -180,9 +182,19 @@ function AppContent() {
         </aside>
 
         {/* Left pane: player + transcript/notes */}
-        <section className={cn("bg-card rounded-lg border min-h-[70dvh]")}>
+        <section className={cn("bg-card rounded-lg border min-h-[70dvh] relative")}>
           {selectedSession ? (
-            <VideoPane videoId={selectedSession} />
+            <>
+              <VideoPane videoId={selectedSession} />
+              {isSessionLoading && (
+                <div className="absolute inset-0 bg-card/80 backdrop-blur-sm flex items-center justify-center z-10">
+                  <div className="text-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-current border-t-transparent mx-auto mb-4"></div>
+                    <p className="text-sm text-muted-foreground">Loading session details...</p>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="h-full flex items-center justify-center p-8">
               <div className="text-center text-muted-foreground max-w-md">
@@ -201,9 +213,19 @@ function AppContent() {
         </section>
 
         {/* Right pane: chat */}
-        <aside className="bg-card rounded-lg border min-h-[70dvh]">
+        <aside className="bg-card rounded-lg border min-h-[70dvh] relative">
           {selectedSession ? (
-            <ChatPane videoId={selectedSession} />
+            <>
+              <ChatPane videoId={selectedSession} />
+              {isSessionLoading && (
+                <div className="absolute inset-0 bg-card/80 backdrop-blur-sm flex items-center justify-center z-10">
+                  <div className="text-center">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-current border-t-transparent mx-auto mb-4"></div>
+                    <p className="text-sm text-muted-foreground">Loading session details...</p>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="h-full flex items-center justify-center p-8">
               <div className="text-center text-muted-foreground max-w-md">

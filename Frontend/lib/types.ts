@@ -16,8 +16,7 @@ export type VideoSummary = {
 }
 
 export type TranscriptItem = {
-  start: number
-  end: number
+  timestamp: string
   speaker?: string
   text: string
 }

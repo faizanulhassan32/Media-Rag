@@ -134,11 +134,11 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
         {children}
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="sticky top-0 bg-background pb-4 border-b">
+        <DialogHeader className="pb-4">
           <DialogTitle>Create New Session</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 mt-4">
+        <div className="space-y-6">
           {/* Session Title */}
           <div className="space-y-2">
             <Label htmlFor="title">Session Title <span className="text-red-500">*</span></Label>
@@ -248,7 +248,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
           )}
 
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t sticky bottom-0 bg-background">
+          <div className="flex justify-end gap-3 pt-4">
             <Button
               variant="outline"
               onClick={() => {

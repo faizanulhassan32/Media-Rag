@@ -256,6 +256,42 @@ def create_session(user_id, title='New Session'):
         print(f"Error creating session: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+def delete_session(session_id, user_id):
+    try:
+        session_result = supabase_client.table('sessions').select('*').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found'}
+        
+        media_result = supabase_client.table('session_media').select('storage_path').eq('session_id', session_id).execute()
+        
+        if media_result.data:
+            for media in media_result.data:
+                if media.get('storage_path'):
+                    try:
+                        supabase_client.storage.from_("media").remove([media['storage_path']])
+                        print(f"Deleted media file: {media['storage_path']}")
+                    except Exception as storage_error:
+                        print(f"Failed to delete media file {media['storage_path']}: {str(storage_error)}")
+        
+        supabase_client.table('session_notes').delete().eq('session_id', session_id).execute()
+        
+        supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
+        
+        supabase_client.table('session_media').delete().eq('session_id', session_id).execute()
+        
+        result = supabase_client.table('sessions').delete().eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if result:
+            print(f"Session deleted successfully: {session_id}")
+            return {'success': True}
+        else:
+            return {'success': False, 'error': 'Failed to delete session'}
+            
+    except Exception as e:
+        print(f"Error deleting session: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 def get_user_sessions(user_id):
     try:
         result = supabase_client.table('sessions').select('*').eq('user_id', user_id).order('created_at', desc=True).execute()

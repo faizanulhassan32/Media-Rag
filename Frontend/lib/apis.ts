@@ -27,6 +27,10 @@ export const apis = {
     return api.get(`/sessions/${sessionId}`)
   },
 
+  async deleteSession(sessionId: string): Promise<void> {
+    return api.del(`/sessions/${sessionId}`)
+  },
+
   async createSession(payload: { 
     title: string; 
     media_type: 'file' | 'url'; 

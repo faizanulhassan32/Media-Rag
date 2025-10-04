@@ -39,7 +39,7 @@ def create_user(email, password, first_name=None, last_name=None, phone=None):
         print(f"Error creating user: {str(e)}")
         return {'success': False, 'error': str(e)}
 
-def verify_user_credentials(email, password):
+def login_user(email, password):
     try:
         
         result = supabase_client.table('users').select('*').eq('email', email).execute()

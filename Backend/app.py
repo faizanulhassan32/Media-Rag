@@ -65,7 +65,7 @@ def login():
         if not email or not password:
             return jsonify({'error': 'Email and password are required'}), 400
         
-        result = verify_user_credentials(email, password)
+        result = login_user(email, password)
         
         if result['success']:
             token = create_access_token(identity=result['user']['id'])

@@ -12,48 +12,45 @@ export function AuthPanel() {
 
   return (
     <div
-      className="min-h-dvh bg-background"
+      className="min-h-screen bg-background flex items-center justify-center"
       style={{
         // subtle radial background to avoid plain white, using tokens
         backgroundImage:
           "radial-gradient(1200px 600px at 10% -10%, hsl(from var(--color-primary) h s l / 0.08), transparent 60%), radial-gradient(800px 400px at 100% 10%, hsl(from var(--color-accent) h s l / 0.08), transparent 60%)",
       }}
     >
-      <div className="mx-auto max-w-6xl px-4 py-8 grid gap-6 lg:grid-cols-2">
+      <div className="mx-auto max-w-6xl px-4 grid gap-6 lg:grid-cols-2">
         {/* Left: auth card with sliding forms */}
         <div className="flex items-center justify-center">
           <Card className="w-full max-w-sm overflow-hidden border shadow-sm bg-card/95 backdrop-blur">
-            <div className="py-0.5">
-              <div className="text-center">
+            <div className="p-4">
+              <div className="text-center mb-4">
                 <h2 className="text-lg font-semibold">{mode === "signin" ? "Welcome back" : "Create your account"}</h2>
               </div>
-            </div>
-            <Separator />
-            <div className={`relative w-full ${mode === "signin" ? "h-[180px]" : "h-[360px]"}`}>
-              {/* Sliding rail */}
-              <div
-                className="absolute inset-0 flex transition-transform duration-500 ease-out"
-                style={{ transform: `translateX(${mode === "signin" ? "0%" : "-100%"})` }}
-              >
-                <div className="w-full shrink-0 p-4">
-                  <LoginForm onSwitch={() => setMode("signup")} />
-                </div>
-                <div className="w-full shrink-0 p-4">
-                  <SignupForm onSwitch={() => setMode("signin")} />
+              <div className={`relative w-full ${mode === "signin" ? "h-[180px]" : "h-[360px]"}`}>
+                {/* Sliding rail */}
+                <div
+                  className="absolute inset-0 flex transition-transform duration-500 ease-out"
+                  style={{ transform: `translateX(${mode === "signin" ? "0%" : "-100%"})` }}
+                >
+                  <div className="w-full shrink-0 p-4">
+                    <LoginForm onSwitch={() => setMode("signup")} />
+                  </div>
+                  <div className="w-full shrink-0 p-4">
+                    <SignupForm onSwitch={() => setMode("signin")} />
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <Separator />
-            <div className={`flex justify-center ${mode === "signin" ? "py-0.5" : "py-0.5"}`}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-primary"
-                onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-              >
-                {mode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}
-              </Button>
+              <div className="flex justify-center mt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-primary"
+                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                >
+                  {mode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}
+                </Button>
+              </div>
             </div>
           </Card>
         </div>
@@ -68,26 +65,57 @@ export function AuthPanel() {
             </div>
 
             <h1 className="text-pretty text-2xl font-semibold leading-tight mb-3">
-              Turn your videos into searchable, actionable knowledge
+              Transform videos into actionable insights with AI-powered analysis
             </h1>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border bg-card p-3">
-                <div className="text-sm font-medium mb-2">What you can do</div>
+                <div className="text-sm font-medium mb-2 flex items-center gap-2">
+                  <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Powerful Features
+                </div>
                 <ul className="text-xs text-muted-foreground grid gap-1">
-                  <li className="rounded-md bg-primary/5 px-2 py-1">Upload audio/video or add YouTube links</li>
-                  <li className="rounded-md bg-primary/5 px-2 py-1">View transcripts with timestamps & speakers</li>
-                  <li className="rounded-md bg-primary/5 px-2 py-1">Create, edit, and delete notes per moment</li>
-                  <li className="rounded-md bg-primary/5 px-2 py-1">Ask questions with a context-aware assistant</li>
+                  <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-primary rounded-full"></span>
+                    Upload videos or paste YouTube URLs instantly
+                  </li>
+                  <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-primary rounded-full"></span>
+                    AI-generated transcripts with speaker identification
+                  </li>
+                  <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-primary rounded-full"></span>
+                    Timestamped notes for precise moment tracking
+                  </li>
+                  <li className="rounded-md bg-primary/5 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-primary rounded-full"></span>
+                    Intelligent chat assistant for content exploration
+                  </li>
                 </ul>
               </div>
 
               <div className="rounded-lg border bg-card p-3">
-                <div className="text-sm font-medium mb-2">Why it's helpful</div>
+                <div className="text-sm font-medium mb-2 flex items-center gap-2">
+                  <svg className="w-4 h-4 text-accent-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                  </svg>
+                  Why Choose Us
+                </div>
                 <ul className="text-xs text-muted-foreground grid gap-1">
-                  <li className="rounded-md bg-accent/20 px-2 py-1">Find moments fast with structured transcripts</li>
-                  <li className="rounded-md bg-accent/20 px-2 py-1">Keep everything per video: notes + chat</li>
-                  <li className="rounded-md bg-accent/20 px-2 py-1">Sharpen insights without rewatching everything</li>
+                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
+                    Skip to any moment with clickable timestamps
+                  </li>
+                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
+                    Centralized workspace: transcripts, notes & chat
+                  </li>
+                  <li className="rounded-md bg-accent/20 px-2 py-1 flex items-center gap-2">
+                    <span className="w-1 h-1 bg-accent-foreground rounded-full"></span>
+                    Extract key insights without re-watching hours of content
+                  </li>
                 </ul>
               </div>
             </div>

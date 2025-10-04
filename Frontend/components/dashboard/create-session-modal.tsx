@@ -149,9 +149,6 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
               onChange={(e) => setTitle(e.target.value)}
               maxLength={100}
             />
-            <p className="text-xs text-muted-foreground">
-              Choose a descriptive name for easy identification later
-            </p>
           </div>
 
           {/* Input Type Selection */}

@@ -23,9 +23,6 @@ export function Onboarding({ onSessionCreated }: OnboardingProps) {
             </div>
             <div>
               <h1 className="text-lg font-semibold text-balance">Video Insights</h1>
-              <p className="text-muted-foreground text-xs">
-                Upload, explore transcripts, take notes, and ask questions
-              </p>
             </div>
           </div>
           <Button variant="secondary" onClick={logout}>
@@ -35,13 +32,6 @@ export function Onboarding({ onSessionCreated }: OnboardingProps) {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">Welcome to Video Insights!</h1>
-          <p className="text-xl text-muted-foreground mb-8">
-            Transform your videos into searchable, actionable knowledge
-          </p>
-        </div>
-
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           <Card className="p-6 text-center">
             <div className="h-12 w-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center mx-auto mb-4">
@@ -85,17 +75,11 @@ export function Onboarding({ onSessionCreated }: OnboardingProps) {
         </div>
 
         <div className="text-center">
-          <Card className="p-8 max-w-md mx-auto">
-            <h2 className="text-2xl font-semibold mb-4">Ready to get started?</h2>
-            <p className="text-muted-foreground mb-6">
-              Create your first session to begin uploading videos and taking notes.
-            </p>
-            <CreateSessionModal onSessionCreated={onSessionCreated}>
-              <Button size="lg" className="w-full">
-                Create My First Session
-              </Button>
-            </CreateSessionModal>
-          </Card>
+          <CreateSessionModal onSessionCreated={onSessionCreated}>
+            <Button size="lg">
+              Create My First Session
+            </Button>
+          </CreateSessionModal>
         </div>
       </main>
     </div>

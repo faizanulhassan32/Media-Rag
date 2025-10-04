@@ -10,10 +10,9 @@ interface NotesTabProps {
   sessionId: string;
   currentTime: number;
   onSeek: (timeInSeconds: number) => void;
-  notes?: Note[];
 }
 
-const NotesTab = ({ sessionId, currentTime, onSeek, notes: propNotes }: NotesTabProps) => {
+const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -22,20 +21,8 @@ const NotesTab = ({ sessionId, currentTime, onSeek, notes: propNotes }: NotesTab
   const [newNoteText, setNewNoteText] = useState('');
 
   useEffect(() => {
-    if (propNotes) {
-      // Parse notes if needed
-      const parsed = propNotes.map((note: any) => ({
-        id: note.id,
-        timestamp: note.timestamp || formatTime(note.timestamp_seconds || 0),
-        text: note.text,
-        timeInSeconds: note.timestamp_seconds || note.timeInSeconds || 0
-      }));
-      setNotes(parsed);
-      setLoading(false);
-    } else {
-      loadNotes();
-    }
-  }, [propNotes]);
+    loadNotes();
+  }, [sessionId]);
 
   const loadNotes = async () => {
     setLoading(true);
@@ -78,7 +65,7 @@ const NotesTab = ({ sessionId, currentTime, onSeek, notes: propNotes }: NotesTab
     }
 
     try {
-      await updateNote(id, { text: editText });
+      await updateNote(id, { text: editText }, sessionId);
       setNotes(notes.map((n) => (n.id === id ? { ...n, text: editText } : n)));
       setEditingId(null);
       setEditText('');
@@ -90,7 +77,7 @@ const NotesTab = ({ sessionId, currentTime, onSeek, notes: propNotes }: NotesTab
 
   const handleDeleteNote = async (id: string) => {
     try {
-      await deleteNote(id);
+      await deleteNote(id, sessionId);
       setNotes(notes.filter((n) => n.id !== id));
       toast.success('Note deleted');
     } catch (error) {

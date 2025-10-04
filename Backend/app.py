@@ -195,6 +195,111 @@ def delete_session_endpoint(session_id):
         print(f"Delete session error: {str(e)}")
         return jsonify({'error': 'Failed to delete session'}), 500
 
+
+@app.route('/sessions/<session_id>/notes', methods=['GET'])
+@jwt_required()
+def get_session_notes_endpoint(session_id):
+    print(f"===== get_session_notes({session_id}) =====")
+    try:
+        user_id = get_jwt_identity()
+        
+        result = get_session_notes(session_id, user_id)
+        
+        if result['success']:
+            return jsonify(result['notes']), 200
+        else:
+            print(f"Failed to fetch notes: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Get session notes error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch notes'}), 500
+
+@app.route('/sessions/<session_id>/notes', methods=['POST'])
+@jwt_required()
+def create_note_endpoint(session_id):
+    print(f"===== create_note({session_id}) =====")
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        text = data.get('text')
+        timestamp_seconds = data.get('timestamp_seconds', 0)
+        
+        if not text or not text.strip():
+            return jsonify({'error': 'Note text is required'}), 400
+        
+        result = create_note(session_id, user_id, text.strip(), timestamp_seconds)
+        
+        if result['success']:
+            return jsonify(result['note']), 201
+        else:
+            print(f"Failed to create note: {result['error']}")
+            return jsonify({'error': result['error']}), 400
+            
+    except Exception as e:
+        print(f"Create note error: {str(e)}")
+        return jsonify({'error': 'Failed to create note'}), 500
+
+@app.route('/notes/<note_id>', methods=['PUT'])
+@jwt_required()
+def update_note_endpoint(note_id):
+    print(f"===== update_note({note_id}) =====")
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        text = data.get('text')
+        session_id = data.get('session_id')
+        
+        if not text or not text.strip():
+            return jsonify({'error': 'Note text is required'}), 400
+        
+        if not session_id:
+            return jsonify({'error': 'Session ID is required'}), 400
+        
+        result = update_note(note_id, user_id, session_id, text.strip())
+        
+        if result['success']:
+            return jsonify(result['note']), 200
+        else:
+            print(f"Failed to update note: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Update note error: {str(e)}")
+        return jsonify({'error': 'Failed to update note'}), 500
+
+@app.route('/notes/<note_id>', methods=['DELETE'])
+@jwt_required()
+def delete_note_endpoint(note_id):
+    print(f"===== delete_note({note_id}) =====")
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json() or {}
+        session_id = data.get('session_id')
+        
+        if not session_id:
+            return jsonify({'error': 'Session ID is required'}), 400
+        
+        result = delete_note(note_id, user_id, session_id)
+        
+        if result['success']:
+            return jsonify({'message': 'Note deleted successfully'}), 200
+        else:
+            print(f"Failed to delete note: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Delete note error: {str(e)}")
+        return jsonify({'error': 'Failed to delete note'}), 500
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({

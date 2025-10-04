@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import uuid
 from config import *
 import bcrypt
@@ -22,7 +23,6 @@ def create_user(email, password, first_name=None, last_name=None, phone=None):
         
         if result.data:
             user = result.data[0]
-            print(f"User created successfully: {user['id']}")
             return {
                 'success': True,
                 'user': {
@@ -47,7 +47,6 @@ def login_user(email, password):
         result = supabase_client.table('users').select('*').eq('email', email).execute()
         
         if not result.data:
-            print(f"No user found with email: {email}")
             return {'success': False, 'error': 'Invalid email or password'}
         
         user = result.data[0]
@@ -154,8 +153,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             })
             
             if upload_details.get('transcription'):
-                # Convert transcription array to JSON string for storage
-                import json
                 media_data['transcription'] = json.dumps(upload_details['transcription'])
             
             if upload_details.get('detected_language'):
@@ -197,21 +194,14 @@ def get_session_details(session_id, user_id):
         media_result = supabase_client.table('session_media').select('*').eq('session_id', session_id).execute()
         media = media_result.data[0] if media_result.data else None
         
-        # Add full video URL for uploaded files
         if media and media.get('storage_path'):
             media['video_url'] = supabase_client.storage.from_("media").get_public_url(media['storage_path'])
         
-        # Parse transcription JSON string back to array if it exists
         if media and media.get('transcription'):
             try:
-                import json
                 media['transcription'] = json.loads(media['transcription'])
             except (json.JSONDecodeError, TypeError):
-                # If parsing fails, keep as string for backward compatibility
                 pass
-        
-        notes_result = supabase_client.table('session_notes').select('*').eq('session_id', session_id).order('created_at', desc=True).execute()
-        notes = notes_result.data if notes_result.data else []
         
         chat_result = supabase_client.table('session_chat').select('*').eq('session_id', session_id).order('created_at', desc=False).execute()
         chat_history = chat_result.data if chat_result.data else []
@@ -225,7 +215,6 @@ def get_session_details(session_id, user_id):
                 'created_at': session['created_at'],
                 'updated_at': session['updated_at'],
                 'media': media,
-                'notes': notes,
                 'chat_history': chat_history
             }
         }
@@ -245,7 +234,6 @@ def create_session(user_id, title='New Session'):
         
         if result.data:
             session = result.data[0]
-            print(f"Session created successfully: {session['id']}")
             return {
                 'success': True,
                 'session': {
@@ -256,7 +244,6 @@ def create_session(user_id, title='New Session'):
                 }
             }
         else:
-            print("No data returned from Supabase insert")
             return {'success': False, 'error': 'Failed to create session'}
             
     except Exception as e:
@@ -299,7 +286,6 @@ def delete_session(session_id, user_id):
 
 def get_user_sessions(user_id):
     try:
-        # Join sessions with session_media to get media details
         result = supabase_client.table('sessions').select(
             'id, title, user_id, category, status, created_at, updated_at, '
             'session_media(id, file_name, file_size, duration_seconds, processing_status, transcription_language, source_type, source_url, youtube_id, storage_path)'
@@ -333,6 +319,105 @@ def get_user_sessions(user_id):
             
     except Exception as e:
         print(f"Error fetching user sessions: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def get_session_notes(session_id, user_id):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        notes_result = supabase_client.table('session_notes').select('*').eq('session_id', session_id).order('created_at', desc=True).execute()
+        
+        notes = notes_result.data if notes_result.data else []
+        return {'success': True, 'notes': notes}
+        
+    except Exception as e:
+        print(f"Error fetching session notes: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def create_note(session_id, user_id, text, timestamp_seconds):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        # Convert timestamp_seconds to integer to match database column type
+        timestamp_int = int(float(timestamp_seconds))
+        
+        note_data = {
+            'session_id': session_id,
+            'text': text,
+            'timestamp_seconds': timestamp_int
+        }
+        
+        result = supabase_client.table('session_notes').insert(note_data).execute()
+        
+        if result.data:
+            note = result.data[0]
+            print(f"Note created successfully: {note['id']}")
+            return {
+                'success': True,
+                'note': {
+                    'id': note['id'],
+                    'session_id': note['session_id'],
+                    'text': note['text'],
+                    'timestamp_seconds': note['timestamp_seconds'],
+                    'created_at': note['created_at'],
+                    'updated_at': note['updated_at']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'Failed to create note'}
+            
+    except Exception as e:
+        print(f"Error creating note: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def update_note(note_id, user_id, session_id, text):
+    try:
+        update_data = {
+            'text': text,
+            'updated_at': 'now()'
+        }
+        
+        result = supabase_client.table('session_notes').update(update_data).eq('id', note_id).eq('session_id', session_id).execute()
+        
+        if result.data:
+            note = result.data[0]
+            print(f"Note updated successfully: {note['id']}")
+            return {
+                'success': True,
+                'note': {
+                    'id': note['id'],
+                    'session_id': note['session_id'],
+                    'text': note['text'],
+                    'timestamp_seconds': note['timestamp_seconds'],
+                    'created_at': note['created_at'],
+                    'updated_at': note['updated_at']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'Failed to update note'}
+            
+    except Exception as e:
+        print(f"Error updating note: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def delete_note(note_id, user_id, session_id):
+    try:
+        result = supabase_client.table('session_notes').delete().eq('id', note_id).eq('session_id', session_id).execute()
+        
+        if result:
+            print(f"Note deleted successfully: {note_id}")
+            return {'success': True}
+        else:
+            return {'success': False, 'error': 'Failed to delete note'}
+            
+    except Exception as e:
+        print(f"Error deleting note: {str(e)}")
         return {'success': False, 'error': str(e)}
 
 

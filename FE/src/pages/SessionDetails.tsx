@@ -111,7 +111,6 @@ const SessionDetails = () => {
                       sessionId={session.id}
                       currentTime={currentTime}
                       onSeek={handleSeekTo}
-                      notes={session.notes}
                     />
                   </TabsContent>
                 </div>

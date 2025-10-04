@@ -48,6 +48,7 @@ export interface SessionDetailsData {
 const API_BASE_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:5000';
 
 
+
 // Authentication APIs
 export const loginUser = async (email: string, password: string) => {
   try {
@@ -94,6 +95,7 @@ export const signupUser = async (email: string, password: string, firstName: str
 };
 
 
+
 // Sessions APIs
 export const getSessions = async (): Promise<Session[]> => {
   try {
@@ -134,7 +136,6 @@ export const getSessions = async (): Promise<Session[]> => {
     return [];
   }
 };
-
 
 export const getSessionById = async (id: string): Promise<Session | null> => {
   try {
@@ -177,11 +178,6 @@ export const getSessionById = async (id: string): Promise<Session | null> => {
   }
 };
 
-/**
- * Create new session
- * POST to backend /sessions
- * Payload: FormData with title, categories (comma-separated), media_type, file or url
- */
 export const createSession = async (data: {
   title: string;
   categories: string[];
@@ -241,10 +237,6 @@ export const createSession = async (data: {
   }
 };
 
-/**
- * Get single session details by ID
- * GET from backend /sessions/<id>
- */
 export const getSessionDetails = async (id: string): Promise<SessionDetailsData | null> => {
   try {
     const token = localStorage.getItem('authToken');
@@ -272,121 +264,152 @@ export const getSessionDetails = async (id: string): Promise<SessionDetailsData 
   }
 };
 
-// Transcription APIs
-/**
- * Get transcription for a session
- * Future: GET from Supabase table 'transcriptions' WHERE session_id = ?
- */
-export const getTranscription = async (sessionId: string): Promise<TranscriptionSegment[]> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  return [
-    {
-      id: '1',
-      timestamp: '00:00:15',
-      speaker: 'Instructor',
-      text: 'Welcome everyone to today\'s session on React Hooks. We\'ll be covering useState, useEffect, and custom hooks.',
-      timeInSeconds: 15
-    },
-    {
-      id: '2',
-      timestamp: '00:00:42',
-      speaker: 'Instructor',
-      text: 'Let\'s start with useState. This is the most fundamental hook that allows you to add state to functional components.',
-      timeInSeconds: 42
-    },
-    {
-      id: '3',
-      timestamp: '00:01:20',
-      speaker: 'Student',
-      text: 'Can you explain the difference between class state and useState?',
-      timeInSeconds: 80
-    },
-    {
-      id: '4',
-      timestamp: '00:01:35',
-      speaker: 'Instructor',
-      text: 'Great question! The main difference is that useState gives you a simpler API and doesn\'t require binding methods.',
-      timeInSeconds: 95
-    },
-    {
-      id: '5',
-      timestamp: '00:02:10',
-      speaker: 'Instructor',
-      text: 'Now let\'s move on to useEffect. This hook lets you perform side effects in function components.',
-      timeInSeconds: 130
-    }
-  ];
-};
+
 
 // Notes APIs
-/**
- * Get notes for a session
- * Future: GET from Supabase table 'notes' WHERE session_id = ?
- */
 export const getNotes = async (sessionId: string): Promise<Note[]> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  return [
-    {
-      id: '1',
-      timestamp: '00:00:42',
-      text: 'Key concept: useState is the foundation for state management in functional components',
-      timeInSeconds: 42
-    },
-    {
-      id: '2',
-      timestamp: '00:02:10',
-      text: 'Remember: useEffect runs after every render by default',
-      timeInSeconds: 130
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
     }
-  ];
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/notes`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // Map backend data to FE interface
+      return data.map((note: any) => ({
+        id: note.id,
+        timestamp: note.timestamp_seconds ? formatTime(note.timestamp_seconds) : '00:00:00',
+        text: note.text,
+        timeInSeconds: note.timestamp_seconds || 0
+      }));
+    } else {
+      throw new Error('Failed to fetch notes');
+    }
+  } catch (error) {
+    console.error('Error fetching notes:', error);
+    return [];
+  }
 };
 
-/**
- * Create note
- * Future: POST to Supabase table 'notes'
- * Payload: { session_id, timestamp, text, timeInSeconds }
- */
 export const createNote = async (sessionId: string, data: Omit<Note, 'id'>): Promise<Note> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  return {
-    id: Date.now().toString(),
-    ...data
-  };
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/notes`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        text: data.text,
+        timestamp_seconds: data.timeInSeconds
+      }),
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      return {
+        id: result.id,
+        timestamp: formatTime(result.timestamp_seconds),
+        text: result.text,
+        timeInSeconds: result.timestamp_seconds
+      };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to create note');
+    }
+  } catch (error) {
+    console.error('Error creating note:', error);
+    throw error;
+  }
 };
 
-/**
- * Update note
- * Future: PUT to Supabase table 'notes' WHERE id = ?
- * Payload: { text, timestamp?, timeInSeconds? }
- */
-export const updateNote = async (id: string, data: Partial<Omit<Note, 'id'>>): Promise<Note> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  const notes = await getNotes('1'); // Dummy session id
-  const note = notes.find(n => n.id === id);
-  
-  return {
-    ...note!,
-    ...data
-  };
+export const updateNote = async (id: string, data: Partial<Omit<Note, 'id'>>, sessionId: string): Promise<Note> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/notes/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        session_id: sessionId,
+        text: data.text
+      }),
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      return {
+        id: result.id,
+        timestamp: formatTime(result.timestamp_seconds),
+        text: result.text,
+        timeInSeconds: result.timestamp_seconds
+      };
+    } else {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to update note');
+    }
+  } catch (error) {
+    console.error('Error updating note:', error);
+    throw error;
+  }
+};
+ 
+export const deleteNote = async (id: string, sessionId: string): Promise<void> => {
+  try {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No auth token');
+    }
+
+    const response = await fetch(`${API_BASE_URL}/notes/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        session_id: sessionId
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to delete note');
+    }
+  } catch (error) {
+    console.error('Error deleting note:', error);
+    throw error;
+  }
 };
 
-/**
- * Delete note
- * Future: DELETE from Supabase table 'notes' WHERE id = ?
- */
-export const deleteNote = async (id: string): Promise<void> => {
-  await new Promise(resolve => setTimeout(resolve, 300));
+
+
+const formatTime = (seconds: number): string => {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-// AI Chat APIs
-/**
- * Get chat history for a session
- * Future: GET from Supabase table 'chat_messages' WHERE session_id = ?
- */
 export const getChatHistory = async (sessionId: string): Promise<ChatMessage[]> => {
   await new Promise(resolve => setTimeout(resolve, 300));
   

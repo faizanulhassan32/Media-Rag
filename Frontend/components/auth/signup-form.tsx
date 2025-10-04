@@ -60,18 +60,18 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid gap-3">
       <div className="grid grid-cols-2 gap-3">
-        <div className="grid gap-2">
+        <div className="grid gap-1.5">
           <Label htmlFor="firstName">First name</Label>
           <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
         </div>
-        <div className="grid gap-2">
+        <div className="grid gap-1.5">
           <Label htmlFor="lastName">Last name</Label>
           <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
         </div>
       </div>
-      <div className="grid gap-2">
+      <div className="grid gap-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
@@ -81,7 +81,7 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
           required
         />
       </div>
-      <div className="grid gap-2">
+      <div className="grid gap-1.5">
         <Label htmlFor="phone">Phone</Label>
         <Input
           id="phone"
@@ -90,7 +90,7 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
           onChange={(e) => setPhone(e.target.value)}
         />
       </div>
-      <div className="grid gap-2">
+      <div className="grid gap-1.5">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
@@ -101,7 +101,7 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         />
       </div>
       <div className="flex justify-center">
-        <Button type="submit" disabled={loading} className="mt-2 mb-4 w-auto px-8">
+        <Button type="submit" disabled={loading} className="mt-2 w-auto px-8">
           {loading ? "Creating account..." : "Create account"}
         </Button>
       </div>

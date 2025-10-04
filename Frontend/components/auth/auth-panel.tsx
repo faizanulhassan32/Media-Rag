@@ -23,7 +23,7 @@ export function AuthPanel() {
         {/* Left: auth card with sliding forms */}
         <div className="flex items-center justify-center">
           <Card className="w-full max-w-sm overflow-hidden border shadow-sm bg-card/95 backdrop-blur">
-            <div className="p-4">
+            <div className="px-4 pt-4 pb-1">
               <div className="text-center mb-4">
                 <h2 className="text-lg font-semibold">{mode === "signin" ? "Welcome back" : "Create your account"}</h2>
               </div>
@@ -41,11 +41,11 @@ export function AuthPanel() {
                   </div>
                 </div>
               </div>
-              <div className="flex justify-center mt-2">
+              <div className={`flex justify-center ${mode === "signin" ? "mt-6" : "-mt-4"}`}>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-primary"
+                  className="text-foreground hover:bg-transparent hover:text-foreground cursor-pointer"
                   onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
                 >
                   {mode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}

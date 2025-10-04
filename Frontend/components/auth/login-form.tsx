@@ -63,7 +63,7 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
         />
       </div>
       <div className="flex justify-center">
-        <Button type="submit" disabled={loading} className="w-auto px-8">
+        <Button type="submit" disabled={loading} className="mt-2 w-auto px-8">
           {loading ? "Signing in..." : "Sign in"}
         </Button>
       </div>

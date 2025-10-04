@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,6 +31,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState("")
   const { toast } = useToast()
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const resetForm = () => {
     setTitle("")
@@ -135,12 +136,12 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-4">
           <DialogTitle>Create New Session</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Session Title */}
           <div className="space-y-2">
             <Label htmlFor="title">Session Title <span className="text-red-500">*</span></Label>
@@ -157,18 +158,25 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
           {/* Input Type Selection */}
           <div className="space-y-3">
             <Label>What would you like to add? <span className="text-red-500">*</span></Label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <Card
-                className={`p-4 cursor-pointer transition-all hover:shadow-md ${
+                className={`p-3 cursor-pointer transition-all hover:shadow-md ${
                   inputType === "media"
                     ? "ring-2 ring-primary bg-primary/5"
                     : "hover:bg-muted/50"
                 } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
-                onClick={() => !loading && setInputType("media")}
+                onClick={() => {
+                  if (!loading) {
+                    setInputType("media")
+                    setUrl("") // Clear URL when switching to media
+                    // Trigger file selection
+                    setTimeout(() => fileInputRef.current?.click(), 0)
+                  }
+                }}
               >
                 <div className="flex flex-col items-center text-center space-y-2">
-                  <div className="h-12 w-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
-                    <Upload className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                  <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
+                    <Upload className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   </div>
                   <div>
                     <h3 className="font-medium text-sm">Upload Media</h3>
@@ -180,16 +188,21 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
               </Card>
 
               <Card
-                className={`p-4 cursor-pointer transition-all hover:shadow-md ${
+                className={`p-3 cursor-pointer transition-all hover:shadow-md ${
                   inputType === "url"
                     ? "ring-2 ring-primary bg-primary/5"
                     : "hover:bg-muted/50"
                 } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
-                onClick={() => !loading && setInputType("url")}
+                onClick={() => {
+                  if (!loading) {
+                    setInputType("url")
+                    setFile(null) // Clear file when switching to URL
+                  }
+                }}
               >
                 <div className="flex flex-col items-center text-center space-y-2">
-                  <div className="h-12 w-12 rounded-lg bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
-                    <Link className="h-6 w-6 text-red-600 dark:text-red-400" />
+                  <div className="h-10 w-10 rounded-lg bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
+                    <Link className="h-5 w-5 text-red-600 dark:text-red-400" />
                   </div>
                   <div>
                     <h3 className="font-medium text-sm">YouTube URL</h3>
@@ -202,46 +215,28 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
             </div>
           </div>
 
-          {/* File Upload Section */}
+          {/* File Input Section */}
           {inputType === "media" && (
             <div className="space-y-2">
-              <Label htmlFor="file">Select Media File <span className="text-red-500">*</span></Label>
-              <div className={`border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 ${loading ? "opacity-50 cursor-not-allowed" : ""}`}>
-                <div className="text-center space-y-2">
-                  <Upload className={`h-8 w-8 mx-auto ${loading ? "text-muted-foreground/50" : "text-muted-foreground"}`} />
-                  <div>
-                    <label htmlFor="file" className={loading ? "cursor-not-allowed" : "cursor-pointer"}>
-                      <span className={`text-sm font-medium hover:underline ${loading ? "text-muted-foreground cursor-not-allowed" : "text-primary"}`}>
-                        Click to upload
-                      </span>
-                      <span className="text-sm text-muted-foreground"> or drag and drop</span>
-                    </label>
-                    <input
-                      id="file"
-                      type="file"
-                      className="hidden"
-                      accept="video/*,audio/*"
-                      onChange={handleFileChange}
-                      disabled={loading}
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Supports video (MP4, AVI, MOV, etc.) and audio (MP3, WAV, etc.) files
-                  </p>
-                  {file && (
-                    <div className="mt-2 p-2 bg-muted rounded text-sm">
-                      <span className="font-medium">Selected:</span> {file.name}
-                    </div>
-                  )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept="video/*,audio/*"
+                onChange={handleFileChange}
+                disabled={loading}
+              />
+              {file && (
+                <div className="text-sm text-muted-foreground">
+                  Selected File: {file.name}
                 </div>
-              </div>
+              )}
             </div>
           )}
 
           {/* URL Input Section */}
           {inputType === "url" && (
             <div className="space-y-2">
-              <Label htmlFor="url">YouTube URL <span className="text-red-500">*</span></Label>
               <Input
                 id="url"
                 placeholder="https://www.youtube.com/watch?v=..."
@@ -253,7 +248,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
           )}
 
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex justify-end gap-3 pt-2">
             <Button
               variant="outline"
               onClick={() => {

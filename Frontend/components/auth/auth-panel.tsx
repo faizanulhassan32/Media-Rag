@@ -70,11 +70,6 @@ export function AuthPanel() {
             <h1 className="text-pretty text-2xl font-semibold leading-tight mb-3">
               Turn your videos into searchable, actionable knowledge
             </h1>
-            <p className="text-muted-foreground leading-relaxed max-w-prose text-sm mb-6">
-              Upload any video or audio, or paste a YouTube link. We transcribe with timestamps and speakers, let you
-              add precise notes, and enable focused Q&amp;A with a video-aware assistant. Everything lives per session
-              with transcripts, notes, and chat history.
-            </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border bg-card p-3">

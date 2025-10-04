@@ -15,14 +15,12 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { AuthPanel } from "@/components/auth/auth-panel"
 import { VideoList } from "@/components/dashboard/video-list"
 import { Onboarding } from "@/components/dashboard/onboarding"
-import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog"
 import { useToast } from "@/hooks/use-toast"
 
 function AppContent() {
   const { token, logout } = useAuth()
   const [selectedSession, setSelectedSession] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [isUpdatingSessions, setIsUpdatingSessions] = useState(false)
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null)
   const { toast } = useToast()
 
   // Reset selection when token changes (login/logout)
@@ -35,9 +33,9 @@ function AppContent() {
     token ? ["/sessions", token] : null,
     () => apis.listSessions(),
     { 
-      revalidateOnFocus: true,
-      // Faster revalidation for better UX
-      dedupingInterval: 1000
+      revalidateOnFocus: false, // Disable auto-revalidation on focus to prevent double calls
+      revalidateOnReconnect: true, // Keep this for network reconnection
+      dedupingInterval: 5000 // Increase to 5 seconds to prevent duplicate calls
     },
   )
 
@@ -45,24 +43,22 @@ function AppContent() {
     return <AuthPanel />
   }
 
-  // Show loading state while fetching sessions OR updating after delete
-  if (isLoading || isUpdatingSessions) {
+  // Show loading state while fetching sessions
+  if (isLoading) {
     return (
       <div className="min-h-dvh bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-4">
             <span className="text-primary font-semibold">VR</span>
           </div>
-          <p className="text-muted-foreground">
-            {isUpdatingSessions ? "Updating sessions..." : "Loading your sessions..."}
-          </p>
+          <p className="text-muted-foreground">Loading your sessions...</p>
         </div>
       </div>
     )
   }
 
-  // Show onboarding if no sessions exist (but not while deleting or loading)
-  if (sessions && sessions.length === 0 && !isDeleting && !isLoading) {
+  // Show onboarding if no sessions exist
+  if (sessions && sessions.length === 0) {
     return (
       <Onboarding
         onSessionCreated={() => {
@@ -134,66 +130,43 @@ function AppContent() {
                           {new Date(session.created_at).toLocaleDateString()}
                         </p>
                       </button>
-                      <DeleteConfirmationDialog
-                        title="Delete Session"
-                        description={`Are you sure you want to delete "${session.title}"? This will permanently remove the session, its media, transcripts, notes, and chat history.`}
-                        onConfirm={async () => {
-                          try {
-                            // Call the API and wait for response
-                            await apis.deleteSession(session.id)
-                            
-                            // API SUCCESS - Show updating sessions loader
-                            setIsUpdatingSessions(true)
-                            
-                            // Clear selected session if it was the deleted one
-                            if (selectedSession === session.id) {
-                              setSelectedSession(null)
-                            }
-                            
-                            // Show success toast
-                            toast({
-                              title: "Session deleted",
-                              description: `"${session.title}" has been permanently deleted.`,
-                              duration: 3000
-                            })
-                            
-                            // Update sessions list
-                            await mutateSessions()
-                            
-                            // Hide updating loader
-                            setIsUpdatingSessions(false)
-                            
-                            // Reset any delete states
-                            setIsDeleting(false)
-                            
-                          } catch (error: any) {
-                            console.error('Failed to delete session:', error)
-                            
-                            // Show error toast based on API response
-                            toast({
-                              title: "Failed to delete session",
-                              description: error?.message || "Please try again later",
-                              variant: "destructive",
-                              duration: 4000
-                            })
-                            
-                            // Reset deleting state on error
-                            setIsDeleting(false)
-                            
-                            // Re-throw to keep confirmation dialog open on error
-                            throw error
-                          }
-                        }}
-                      >
+                      {deletingSessionId === session.id ? (
+                        <div className="p-1">
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent text-muted-foreground" />
+                        </div>
+                      ) : (
                         <button
+                          onClick={async () => {
+                            setDeletingSessionId(session.id)
+                            try {
+                              await apis.deleteSession(session.id)
+                              if (selectedSession === session.id) {
+                                setSelectedSession(null)
+                              }
+                              mutateSessions()
+                              toast({
+                                title: "Session deleted",
+                                description: `"${session.title}" has been permanently deleted.`,
+                              })
+                            } catch (error: any) {
+                              toast({
+                                title: "Failed to delete session",
+                                description: error?.message || "Please try again",
+                                variant: "destructive",
+                              })
+                            } finally {
+                              setDeletingSessionId(null)
+                            }
+                          }}
                           className="p-1 text-muted-foreground hover:text-destructive transition-colors"
                           title="Delete session"
+                          disabled={deletingSessionId !== null}
                         >
                           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
                         </button>
-                      </DeleteConfirmationDialog>
+                      )}
                     </div>
                   ))}
                 </div>

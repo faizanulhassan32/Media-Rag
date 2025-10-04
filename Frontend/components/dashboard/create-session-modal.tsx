@@ -107,6 +107,8 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (loading) return // Don't allow file changes while creating
+    
     const selectedFile = e.target.files?.[0]
     if (selectedFile) {
       // Check if it's a valid media file
@@ -148,6 +150,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={100}
+              disabled={loading}
             />
           </div>
 
@@ -160,8 +163,8 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
                   inputType === "media"
                     ? "ring-2 ring-primary bg-primary/5"
                     : "hover:bg-muted/50"
-                }`}
-                onClick={() => setInputType("media")}
+                } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+                onClick={() => !loading && setInputType("media")}
               >
                 <div className="flex flex-col items-center text-center space-y-2">
                   <div className="h-12 w-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
@@ -181,8 +184,8 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
                   inputType === "url"
                     ? "ring-2 ring-primary bg-primary/5"
                     : "hover:bg-muted/50"
-                }`}
-                onClick={() => setInputType("url")}
+                } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+                onClick={() => !loading && setInputType("url")}
               >
                 <div className="flex flex-col items-center text-center space-y-2">
                   <div className="h-12 w-12 rounded-lg bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
@@ -203,12 +206,12 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
           {inputType === "media" && (
             <div className="space-y-2">
               <Label htmlFor="file">Select Media File <span className="text-red-500">*</span></Label>
-              <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
+              <div className={`border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 ${loading ? "opacity-50 cursor-not-allowed" : ""}`}>
                 <div className="text-center space-y-2">
-                  <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
+                  <Upload className={`h-8 w-8 mx-auto ${loading ? "text-muted-foreground/50" : "text-muted-foreground"}`} />
                   <div>
-                    <label htmlFor="file" className="cursor-pointer">
-                      <span className="text-sm font-medium text-primary hover:underline">
+                    <label htmlFor="file" className={loading ? "cursor-not-allowed" : "cursor-pointer"}>
+                      <span className={`text-sm font-medium hover:underline ${loading ? "text-muted-foreground cursor-not-allowed" : "text-primary"}`}>
                         Click to upload
                       </span>
                       <span className="text-sm text-muted-foreground"> or drag and drop</span>
@@ -219,6 +222,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
                       className="hidden"
                       accept="video/*,audio/*"
                       onChange={handleFileChange}
+                      disabled={loading}
                     />
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -243,6 +247,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
                 placeholder="https://www.youtube.com/watch?v=..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
+                disabled={loading}
               />
             </div>
           )}
@@ -255,6 +260,7 @@ export function CreateSessionModal({ onSessionCreated, children }: CreateSession
                 setOpen(false)
                 resetForm()
               }}
+              disabled={loading}
             >
               Cancel
             </Button>

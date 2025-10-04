@@ -94,7 +94,7 @@ function AppContent() {
         {/* Sidebar: user sessions */}
         <aside className="bg-card rounded-lg border">
           <div className="p-4 flex items-center justify-between">
-            <h2 className="text-sm font-medium">Your Sessions</h2>
+            <h2 className="text-sm font-medium">Sessions</h2>
             <CreateSessionModal onSessionCreated={() => mutateSessions()}>
               <Button size="sm" variant="outline" className="h-8 w-8 p-0">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

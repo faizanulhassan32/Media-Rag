@@ -103,8 +103,8 @@ def list_sessions():
 
 @app.route('/sessions', methods=['POST'])
 @jwt_required()
-def create_session_endpoint():
-    print("===== create_session_endpoint() =====")
+def create_session():
+    print("===== create_session() =====")
     try:
         user_id = get_jwt_identity()
         

@@ -182,7 +182,7 @@ const SessionsList = () => {
                     </CardTitle>
                     <div className="flex items-center gap-2">
                       {session.transcriptionLanguage && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge className="bg-purple-100 text-black border-purple-200 text-xs">
                           {new Intl.DisplayNames(['en'], { type: 'language' }).of(session.transcriptionLanguage) || session.transcriptionLanguage}
                         </Badge>
                       )}

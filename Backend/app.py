@@ -154,6 +154,25 @@ def create_session():
         print(f"Create session error: {str(e)}")
         return jsonify({'error': 'Failed to create session'}), 500
 
+@app.route('/sessions/<session_id>', methods=['GET'])
+@jwt_required()
+def get_session_details_endpoint(session_id):
+    print(f"===== get_session_details({session_id}) =====")
+    try:
+        user_id = get_jwt_identity()
+        
+        result = get_session_details(session_id, user_id)
+        
+        if result['success']:
+            return jsonify(result['session']), 200
+        else:
+            print(f"Failed to fetch session details: {result['error']}")
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Get session details error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch session details'}), 500
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({

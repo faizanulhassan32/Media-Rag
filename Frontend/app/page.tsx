@@ -74,9 +74,6 @@ function AppContent() {
             </div>
             <div>
               <h1 className="text-lg font-semibold text-balance">Video Insights</h1>
-              <p className="text-muted-foreground text-xs">
-                Upload, explore transcripts, take notes, and ask questions
-              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">

@@ -187,6 +187,46 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
         print(f"Error creating session: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+def get_session_details(session_id, user_id):
+    try:
+        # Get session info
+        session_result = supabase_client.table('sessions').select('*').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found'}
+        
+        session = session_result.data[0]
+        
+        # Get session media details
+        media_result = supabase_client.table('session_media').select('*').eq('session_id', session_id).execute()
+        media = media_result.data[0] if media_result.data else None
+        
+        # Get session notes
+        notes_result = supabase_client.table('session_notes').select('*').eq('session_id', session_id).order('created_at', desc=True).execute()
+        notes = notes_result.data if notes_result.data else []
+        
+        # Get chat history
+        chat_result = supabase_client.table('session_chat').select('*').eq('session_id', session_id).order('created_at', desc=False).execute()
+        chat_history = chat_result.data if chat_result.data else []
+        
+        return {
+            'success': True,
+            'session': {
+                'id': session['id'],
+                'title': session['title'],
+                'status': session['status'],
+                'created_at': session['created_at'],
+                'updated_at': session['updated_at'],
+                'media': media,
+                'notes': notes,
+                'chat_history': chat_history
+            }
+        }
+        
+    except Exception as e:
+        print(f"Error fetching session details: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 def create_session(user_id, title='New Session'):
     try:
         session_data = {

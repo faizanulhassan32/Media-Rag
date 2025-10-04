@@ -16,57 +16,24 @@ export function ChatPane({ videoId }: { videoId: string | null }) {
   const { mutate } = useSWRConfig()
   const [input, setInput] = useState("")
 
-  const { data: session, isLoading: loadingSession } = useSWR<ChatSession | null>(
-    videoId ? ["/videos/:id/chat/session", videoId] : null,
-    ([, id]) => apis.getChatSessionForVideo(id),
+  const { data: sessionData, isLoading: loadingSession } = useSWR(
+    videoId ? [`/sessions/${videoId}`, videoId] : null,
+    ([, id]) => apis.getSessionDetails(id),
     { revalidateOnFocus: true },
-  )
-
-  const { data: messages, isLoading: loadingMessages } = useSWR<ChatMessage[]>(
-    session?.id ? ["/chat/:id/messages", session.id] : null,
-    ([, id]) => apis.listChatMessages(id),
   )
 
   if (!videoId) {
     return <div className="p-6 text-sm text-muted-foreground">Select a session to start chatting.</div>
   }
 
-  async function ensureSession() {
-    if (!session) {
-      const s = await apis.createChatSessionForVideo(videoId as string, { reset: false })
-      await mutate(["/videos/:id/chat/session", videoId], s, false)
-      return s
-    }
-    return session
-  }
+  const messages = sessionData?.chat_history || []
 
   async function onSend(e: React.FormEvent) {
     e.preventDefault()
-    const s = await ensureSession()
     if (!input.trim()) return
-    const content = input.trim()
+    // TODO: Implement chat message sending
+    console.log("Send message:", input.trim())
     setInput("")
-
-    // optimistic update
-    const key = ["/chat/:id/messages", s.id] as const
-    const prev = messages || []
-    await mutate(
-      key,
-      [...prev, { id: `tmp-${Date.now()}`, role: "user", content, created_at: new Date().toISOString() }],
-      false,
-    )
-
-    try {
-      await apis.sendChatMessage(s.id, { content })
-      await mutate(key)
-    } catch (err) {
-      await mutate(key, prev, false)
-    }
-  }
-
-  async function newChat() {
-    await apis.createChatSessionForVideo(videoId as string, { reset: true })
-    await mutate(["/videos/:id/chat/session", videoId])
   }
 
   return (
@@ -75,24 +42,21 @@ export function ChatPane({ videoId }: { videoId: string | null }) {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold">Assistant</h3>
-            <p className="text-xs text-muted-foreground">Ask anything about this video</p>
+            <p className="text-xs text-muted-foreground">Ask anything about this session</p>
           </div>
-          <Button variant="secondary" onClick={newChat}>
-            New chat
-          </Button>
         </div>
       </div>
       <Separator />
       <div className="flex-1">
         <ScrollArea className="h-[calc(100%-140px)]">
           <div className="px-4 py-3 grid gap-3">
-            {loadingSession || loadingMessages ? (
+            {loadingSession ? (
               <>
                 <Skeleton className="h-16 rounded-md" />
                 <Skeleton className="h-12 rounded-md" />
               </>
             ) : messages?.length ? (
-              messages.map((m) => (
+              messages.map((m: any) => (
                 <div
                   key={m.id}
                   className={
@@ -113,7 +77,7 @@ export function ChatPane({ videoId }: { videoId: string | null }) {
       </div>
       <Separator />
       <form onSubmit={onSend} className="p-3 flex items-center gap-2">
-        <Input placeholder="Ask about this video…" value={input} onChange={(e) => setInput(e.target.value)} />
+        <Input placeholder="Ask about this session…" value={input} onChange={(e) => setInput(e.target.value)} />
         <Button type="submit">Send</Button>
       </form>
     </div>

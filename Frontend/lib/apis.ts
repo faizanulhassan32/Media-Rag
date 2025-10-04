@@ -23,6 +23,10 @@ export const apis = {
     return api.get("/sessions")
   },
 
+  async getSessionDetails(sessionId: string): Promise<any> {
+    return api.get(`/sessions/${sessionId}`)
+  },
+
   async createSession(payload: { 
     title: string; 
     media_type: 'file' | 'url'; 

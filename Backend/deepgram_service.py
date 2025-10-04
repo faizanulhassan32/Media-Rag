@@ -11,12 +11,12 @@ import httpx
 load_dotenv()
 DG_API_KEY = os.getenv("DG_API_KEY")
 
-def transcribe(audio_file_path, keywords=None):
+def transcribe(file_path):
     try:
         print("[Deepgram] Setting Configuration")
         deepgram: DeepgramClient = DeepgramClient(DG_API_KEY)
 
-        with open(audio_file_path, "rb") as file:
+        with open(file_path, "rb") as file:
             buffer_data = file.read()
 
         payload: FileSource = {
@@ -32,11 +32,6 @@ def transcribe(audio_file_path, keywords=None):
             "utterances":True,
             "detect_language" : True,
         }
-
-        used_keywords = False
-        if keywords:
-            params["keyterm"] = keywords
-            used_keywords = True
         
         options: PrerecordedOptions = PrerecordedOptions(**params)
 
@@ -70,7 +65,7 @@ def transcribe(audio_file_path, keywords=None):
                 full_text = full_text + " " + sentence["text"]
 
         print("[Deepgram] Transcription Complete")
-        return full_text, duration, used_keywords
+        return full_text, duration, detected_language
 
     except Exception as e:
         print(f"[Deepgram] Error: {str(e)}")

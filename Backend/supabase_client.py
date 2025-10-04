@@ -2,6 +2,7 @@ import os
 import uuid
 from config import *
 import bcrypt
+from deepgram_service import transcribe
 
 def create_user(email, password, first_name=None, last_name=None, phone=None):
     try:
@@ -74,24 +75,45 @@ def login_user(email, password):
 
 def upload_media_file(file, user_id):
     try:
-        # Generate unique filename
         file_extension = os.path.splitext(file.filename)[1]
+        temp_filename = f"{uuid.uuid4()}{file_extension}"
+        temp_file_path = os.path.join(TEMP_STORAGE, temp_filename)
+        
+        file_content = file.read()
+        
+        with open(temp_file_path, 'wb') as temp_file:
+            temp_file.write(file_content)
+        
         unique_filename = f"{user_id}/{uuid.uuid4()}{file_extension}"
         
-        # Upload to Supabase storage
-        result = supabase_client.storage.from_("media").upload(unique_filename, file.read())
+        file.seek(0)
+        result = supabase_client.storage.from_("media").upload(unique_filename, file_content)
         
         if result:
-            # Get public URL
             public_url = supabase_client.storage.from_("media").get_public_url(unique_filename)
+            
+            try:
+                transcription, duration, detected_language = transcribe(temp_file_path)
+            except Exception as transcribe_error:
+                print(f"[Transcription] Error: {str(transcribe_error)}")
+                transcription = None
+                duration = None
+                detected_language = None
+            finally:
+                cleanup_file(temp_file_path)
+            
             return {
                 'success': True,
                 'url': public_url,
                 'storage_path': unique_filename,
                 'file_name': file.filename,
-                'file_size': len(file.read())
+                'file_size': len(file_content),
+                'transcription': transcription,
+                'duration': duration,
+                'detected_language': detected_language
             }
         else:
+            cleanup_file(temp_file_path)
             return {'success': False, 'error': 'Failed to upload file'}
             
     except Exception as e:
@@ -100,7 +122,6 @@ def upload_media_file(file, user_id):
 
 def create_session_with_media(user_id, title, media_url, media_type, upload_details=None):
     try:
-        # First create the session
         session_data = {
             'user_id': user_id,
             'title': title
@@ -113,7 +134,6 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             
         session = session_result.data[0]
         
-        # Then create the media record
         media_data = {
             'session_id': session['id'],
             'source_type': media_type,
@@ -130,8 +150,21 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             media_data.update({
                 'storage_path': upload_details['storage_path'],
                 'file_name': upload_details['file_name'],
-                'file_size': upload_details['file_size']
+                'file_size': upload_details['file_size'],
+                'processing_status': 'completed' if upload_details.get('transcription') else 'pending'
             })
+            
+            # Add transcription if available
+            if upload_details.get('transcription'):
+                media_data['transcription'] = upload_details['transcription']
+            
+            # Add detected language if available
+            if upload_details.get('detected_language'):
+                media_data['transcription_language'] = upload_details['detected_language']
+            
+            # Add duration if available
+            if upload_details.get('duration'):
+                media_data['duration_seconds'] = int(upload_details['duration'])
         
         media_result = supabase_client.table('session_media').insert(media_data).execute()
         
@@ -205,3 +238,5 @@ def get_user_sessions(user_id):
     except Exception as e:
         print(f"Error fetching user sessions: {str(e)}")
         return {'success': False, 'error': str(e)}
+
+

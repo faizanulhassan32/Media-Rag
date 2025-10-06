@@ -180,16 +180,13 @@ const SessionsList = () => {
 
         {/* Category Filter */}
         {!loading && sessions.length > 0 && (
-          <div className="mb-6 animate-fade-in">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-sm font-medium text-muted-foreground">Filter by category:</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
+          <div className="mb-8 animate-fade-in">
+            <div className="flex justify-center flex-wrap gap-3">
               {allCategories.map((category) => (
                 <Badge
                   key={category}
                   variant={selectedCategory === category ? 'default' : 'outline'}
-                  className={`cursor-pointer transition-all duration-200 ${
+                  className={`cursor-pointer transition-all duration-200 px-4 py-2 text-base font-medium ${
                     selectedCategory === category
                       ? 'bg-primary text-primary-foreground hover:bg-primary/90 scale-105'
                       : 'hover:border-primary hover:text-primary'
@@ -198,7 +195,7 @@ const SessionsList = () => {
                 >
                   {category}
                   {category !== 'All' && (
-                    <span className="ml-1 text-xs opacity-70">
+                    <span className="ml-2 text-sm opacity-70">
                       ({sessions.filter(s => s.categories.includes(category)).length})
                     </span>
                   )}

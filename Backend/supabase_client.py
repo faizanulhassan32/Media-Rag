@@ -544,7 +544,6 @@ def create_chat_message(session_id, user_id, role, content, metadata=None):
         
         if result.data:
             message = result.data[0]
-            print(f"Chat message created successfully: {message['id']}")
             return {
                 'success': True,
                 'message': {

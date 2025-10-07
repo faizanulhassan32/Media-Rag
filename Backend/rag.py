@@ -80,7 +80,6 @@ def create_embeddings_for_session(session_id, user_id, transcription_segments):
 
 def query_session_embeddings(session_id, user_id, question, limit=5):
     try:
-        print(f"[RAG] Querying embeddings for session {session_id}")
         
         embedding_model = get_embedding_model()
         question_embedding = embedding_model.encode(question)

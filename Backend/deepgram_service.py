@@ -13,7 +13,6 @@ DG_API_KEY = os.getenv("DG_API_KEY")
 
 def transcribe(file_path):
     try:
-        print("[Deepgram] Setting Configuration")
         deepgram: DeepgramClient = DeepgramClient(DG_API_KEY)
 
         with open(file_path, "rb") as file:
@@ -35,7 +34,6 @@ def transcribe(file_path):
         
         options: PrerecordedOptions = PrerecordedOptions(**params)
 
-        print("[Deepgram] Starting Transcription")
         response = (
             deepgram.listen.prerecorded.v("1").transcribe_file(
                 payload,
@@ -48,12 +46,10 @@ def transcribe(file_path):
         full_json = json.loads(output)
 
         detected_language = full_json["results"]["channels"][0].get("detected_language", "")
-        print(f"[Deepgram] Detected Language: {detected_language}")
 
         full_text_split = full_json['results']['channels'][0]['alternatives'][0]['paragraphs']
         duration = full_json['metadata']['duration']
 
-        # Create structured transcription data
         transcription_segments = []
         for paragraph in full_text_split['paragraphs']:
             speaker = paragraph['speaker']
@@ -62,7 +58,6 @@ def transcribe(file_path):
                 timestamp = seconds_to_hms(round(sentence["start"]))
                 text = sentence["text"].strip()
                 
-                # Check if we already have a segment with this timestamp and speaker
                 existing_segment = None
                 for segment in transcription_segments:
                     if segment["timestamp"] == timestamp and segment["speaker"] == f"Speaker {speaker}":
@@ -70,10 +65,8 @@ def transcribe(file_path):
                         break
                 
                 if existing_segment:
-                    # Append to existing segment
                     existing_segment["text"] += " " + text
                 else:
-                    # Create new segment
                     segment = {
                         "timestamp": timestamp,
                         "speaker": f"Speaker {speaker}",
@@ -81,7 +74,6 @@ def transcribe(file_path):
                     }
                     transcription_segments.append(segment)
 
-        print("[Deepgram] Transcription Complete")
         return transcription_segments, duration, detected_language
 
     except Exception as e:

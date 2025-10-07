@@ -5,7 +5,7 @@ import uuid
 from config import *
 import bcrypt
 from deepgram_service import transcribe
-from AI import summary_action_items
+from AI import summary_action_items, identify_speakers, apply_speaker_mapping
 
 def create_user(email, password, first_name=None, last_name=None, phone=None):
     try:
@@ -99,18 +99,21 @@ def upload_media_file(file, user_id):
                 action_items = None
                 if transcription:
                     try:
-                        print(f"[Upload] Transcription has {len(transcription)} segments")
-                        full_text = " ".join([segment.get('text', '') for segment in transcription])
-                        print(f"[Upload] Full text length: {len(full_text)} characters")
-                        print(f"[Upload] First 100 chars of full text: {full_text[:100]}...")
+                        
+                        speaker_mapping = identify_speakers(transcription)
+                        
+                        transcription_with_names = apply_speaker_mapping(transcription, speaker_mapping)
+                        
+                        full_text = " ".join([segment.get('text', '') for segment in transcription_with_names])
                         
                         ai_result = summary_action_items(full_text)
                         summary = ai_result.get('summary')
                         action_items = ai_result.get('action_items')
-                        print(f"[Upload] AI result - Summary length: {len(summary) if summary else 0}")
-                        print(f"[Upload] AI result - Action items count: {len(action_items) if action_items else 0}")
+                        
+                        transcription = transcription_with_names
+
                     except Exception as ai_error:
-                        print(f"[Upload] Error generating summary/action items: {str(ai_error)}")
+                        print(f"[Upload] Error in AI processing: {str(ai_error)}")
                         import traceback
                         print(f"[Upload] AI Error traceback: {traceback.format_exc()}")
                         

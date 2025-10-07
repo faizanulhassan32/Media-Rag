@@ -153,22 +153,22 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
         </div>
       )}
 
-      <ScrollArea className="h-[320px] pr-4">
-        <div className="space-y-3">
-          {notes.length === 0 && !isAdding ? (
-            /* Show centered Add Note button when no notes exist */
-            <div className="flex items-center justify-center py-12">
-              <Button
-                onClick={() => setIsAdding(true)}
-                size="lg"
-                className="bg-gradient-primary hover:opacity-90"
-              >
-                <Plus className="h-5 w-5 mr-2" />
-                Add Your First Note
-              </Button>
-            </div>
-          ) : (
-            notes.map((note) => (
+      {notes.length === 0 && !isAdding ? (
+        /* Show centered Add Note button when no notes exist */
+        <div className="h-[320px] flex items-center justify-center">
+          <Button
+            onClick={() => setIsAdding(true)}
+            size="lg"
+            className="bg-gradient-primary hover:opacity-90"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            Add Your First Note
+          </Button>
+        </div>
+      ) : (
+        <ScrollArea className="h-[320px] pr-4">
+          <div className="space-y-3">
+            {notes.map((note) => (
               <div
                 key={note.id}
                 className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors"
@@ -230,10 +230,10 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
                   <p className="text-sm text-foreground">{note.text}</p>
                 )}
               </div>
-            ))
-          )}
-        </div>
-      </ScrollArea>
+            ))}
+          </div>
+        </ScrollArea>
+      )}
     </div>
   );
 };

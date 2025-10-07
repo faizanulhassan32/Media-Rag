@@ -5,6 +5,7 @@ import uuid
 from config import *
 import bcrypt
 from deepgram_service import transcribe
+from AI import summary_action_items
 
 def create_user(email, password, first_name=None, last_name=None, phone=None):
     try:
@@ -93,11 +94,33 @@ def upload_media_file(file, user_id):
             
             try:
                 transcription, duration, detected_language = transcribe(temp_file_path)
+                
+                summary = None
+                action_items = None
+                if transcription:
+                    try:
+                        print(f"[Upload] Transcription has {len(transcription)} segments")
+                        full_text = " ".join([segment.get('text', '') for segment in transcription])
+                        print(f"[Upload] Full text length: {len(full_text)} characters")
+                        print(f"[Upload] First 100 chars of full text: {full_text[:100]}...")
+                        
+                        ai_result = summary_action_items(full_text)
+                        summary = ai_result.get('summary')
+                        action_items = ai_result.get('action_items')
+                        print(f"[Upload] AI result - Summary length: {len(summary) if summary else 0}")
+                        print(f"[Upload] AI result - Action items count: {len(action_items) if action_items else 0}")
+                    except Exception as ai_error:
+                        print(f"[Upload] Error generating summary/action items: {str(ai_error)}")
+                        import traceback
+                        print(f"[Upload] AI Error traceback: {traceback.format_exc()}")
+                        
             except Exception as transcribe_error:
                 print(f"[Transcription] Error: {str(transcribe_error)}")
                 transcription = None
                 duration = None
                 detected_language = None
+                summary = None
+                action_items = None
             finally:
                 cleanup_file(temp_file_path)
             
@@ -109,7 +132,9 @@ def upload_media_file(file, user_id):
                 'file_size': len(file_content),
                 'transcription': transcription,
                 'duration': duration,
-                'detected_language': detected_language
+                'detected_language': detected_language,
+                'summary': summary,
+                'action_items': action_items
             }
         else:
             cleanup_file(temp_file_path)
@@ -158,6 +183,12 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             
             if upload_details.get('duration'):
                 media_data['duration_seconds'] = int(upload_details['duration'])
+            
+            if upload_details.get('summary'):
+                media_data['summary'] = upload_details['summary']
+            
+            if upload_details.get('action_items'):
+                media_data['action_items'] = json.dumps(upload_details['action_items'])
         
         media_result = supabase_client.table('session_media').insert(media_data).execute()
         
@@ -197,6 +228,12 @@ def get_session_details(session_id, user_id):
         if media and media.get('transcription'):
             try:
                 media['transcription'] = json.loads(media['transcription'])
+            except (json.JSONDecodeError, TypeError):
+                pass
+        
+        if media and media.get('action_items'):
+            try:
+                media['action_items'] = json.loads(media['action_items'])
             except (json.JSONDecodeError, TypeError):
                 pass
         

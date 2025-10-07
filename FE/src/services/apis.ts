@@ -38,7 +38,12 @@ export interface SessionDetailsData {
   title: string;
   created_at: string;
   updated_at: string;
-  media: any;
+  media: {
+    transcription?: TranscriptionSegment[];
+    summary?: string;
+    action_items?: string[];
+    [key: string]: any;
+  };
   notes: any[];
   chat_history: any[];
 }

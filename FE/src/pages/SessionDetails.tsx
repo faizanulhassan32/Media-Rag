@@ -7,6 +7,8 @@ import { getSessionDetails, SessionDetailsData } from '@/services/apis';
 import VideoPlayer from '@/components/VideoPlayer';
 import TranscriptionTab from '@/components/TranscriptionTab';
 import NotesTab from '@/components/NotesTab';
+import SummaryTab from '@/components/SummaryTab';
+import ActionItemsTab from '@/components/ActionItemsTab';
 import AIAssistant from '@/components/AIAssistant';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -31,6 +33,12 @@ const SessionDetails = () => {
 
   const handleSeekTo = (timeInSeconds: number) => {
     setCurrentTime(timeInSeconds);
+    
+    // Smooth scroll to top of page to show video player
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
   };
 
   if (loading) {
@@ -85,17 +93,21 @@ const SessionDetails = () => {
           {/* Left Section - 65% */}
           <div className="flex-1 space-y-4" style={{ width: '65%' }}>
             {/* Video Player */}
-            <VideoPlayer
-              videoUrl={session.media?.video_url || session.media?.source_url}
-              currentTime={currentTime}
-              onTimeUpdate={setCurrentTime}
-            />
+            <div id="video-player">
+              <VideoPlayer
+                videoUrl={session.media?.video_url || session.media?.source_url}
+                currentTime={currentTime}
+                onTimeUpdate={setCurrentTime}
+              />
+            </div>
 
             {/* Tabs */}
             <Card className="border-border bg-card">
               <Tabs defaultValue="transcription" className="w-full">
-                <TabsList className="w-full grid grid-cols-2 bg-muted/50">
+                <TabsList className="w-full grid grid-cols-4 bg-muted/50">
                   <TabsTrigger value="transcription">Transcription</TabsTrigger>
+                  <TabsTrigger value="summary">Summary</TabsTrigger>
+                  <TabsTrigger value="action-items">Action Items</TabsTrigger>
                   <TabsTrigger value="notes">Notes</TabsTrigger>
                 </TabsList>
                 <div className="p-4">
@@ -104,6 +116,16 @@ const SessionDetails = () => {
                       sessionId={session.id}
                       onSeek={handleSeekTo}
                       transcription={session.media.transcription}
+                    />
+                  </TabsContent>
+                  <TabsContent value="summary" className="mt-0">
+                    <SummaryTab
+                      summary={session.media?.summary}
+                    />
+                  </TabsContent>
+                  <TabsContent value="action-items" className="mt-0">
+                    <ActionItemsTab
+                      actionItems={session.media?.action_items}
                     />
                   </TabsContent>
                   <TabsContent value="notes" className="mt-0">

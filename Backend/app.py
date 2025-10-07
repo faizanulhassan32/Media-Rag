@@ -119,13 +119,10 @@ def create_session():
         media_url = None
         media_type = None
         
-        # Auto-detect media type based on what's provided
         if 'url' in request.form and request.form.get('url'):
-            # YouTube URL provided
             media_type = 'url'
             media_url = request.form.get('url')
         elif 'file' in request.files:
-            # File upload provided
             media_type = 'file'
             file = request.files['file']
             if file.filename == '':
@@ -378,18 +375,18 @@ def send_chat_message_endpoint(session_id):
         if not message or not message.strip():
             return jsonify({'error': 'Message is required'}), 400
         
-        # Store user message
         user_result = create_chat_message(session_id, user_id, 'user', message.strip())
         if not user_result['success']:
             return jsonify({'error': user_result['error']}), 400
         
-        # Store agent response (dummy for now)
-        agent_content = "Implementation pending"
-        agent_result = create_chat_message(session_id, user_id, 'assistant', agent_content)
+        rag_result = process_rag_chat(session_id, user_id, message.strip())
+        if not rag_result['success']:
+            return jsonify({'error': rag_result['error']}), 400
+        
+        agent_result = create_chat_message(session_id, user_id, 'assistant', rag_result['response'])
         if not agent_result['success']:
             return jsonify({'error': agent_result['error']}), 400
         
-        # Return both messages
         return jsonify({
             'user_message': user_result['message'],
             'agent_message': agent_result['message']

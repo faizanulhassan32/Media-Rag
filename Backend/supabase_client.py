@@ -5,7 +5,8 @@ import uuid
 from config import *
 import bcrypt
 from deepgram_service import transcribe
-from AI import summary_action_items, identify_speakers, apply_speaker_mapping
+from AI import summary_action_items, identify_speakers, apply_speaker_mapping, rag_chat_response
+from rag import create_embeddings_for_session, query_session_embeddings, build_context_from_chunks, delete_session_embeddings
 
 
 def create_user(email, password, first_name=None, last_name=None, phone=None):
@@ -198,6 +199,14 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
         media_result = supabase_client.table('session_media').insert(media_data).execute()
         
         if media_result.data:
+            if media_type == 'file' and upload_details and upload_details.get('transcription'):
+                try:
+                    print(f"[Session] Creating embeddings for session {session['id']}")
+                    create_embeddings_for_session(session['id'], user_id, upload_details['transcription'])
+                    print(f"[Session] Embeddings created successfully")
+                except Exception as embedding_error:
+                    print(f"[Session] Error creating embeddings: {str(embedding_error)}")
+            
             return {
                 'success': True,
                 'session': {
@@ -349,6 +358,8 @@ def delete_session(session_id, user_id):
         supabase_client.table('session_notes').delete().eq('session_id', session_id).execute()
         
         supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
+        
+        delete_session_embeddings(session_id)
         
         supabase_client.table('session_media').delete().eq('session_id', session_id).execute()
         
@@ -568,5 +579,38 @@ def delete_session_chat(session_id, user_id):
     except Exception as e:
         print(f"Error deleting chat messages: {str(e)}")
         return {'success': False, 'error': str(e)}
+
+def process_rag_chat(session_id, user_id, message):
+    try:
+        session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
+        
+        if not session_result.data:
+            return {'success': False, 'error': 'Session not found or access denied'}
+        
+        chat_result = get_session_chat(session_id, user_id)
+        chat_history = chat_result.get('chat_messages', []) if chat_result['success'] else []
+        
+        relevant_chunks = query_session_embeddings(session_id, user_id, message, limit=5)
+        
+        if not relevant_chunks:
+            return {
+                'success': True,
+                'response': "I don't have enough information from this session's content to answer your question. Please try asking about topics that were discussed in the meeting."
+            }
+        
+        context = build_context_from_chunks(relevant_chunks)
+        response = rag_chat_response(context, message, chat_history)
+        
+        return {
+            'success': True,
+            'response': response
+        }
+        
+    except Exception as e:
+        print(f"Error processing RAG chat: {str(e)}")
+        return {
+            'success': False,
+            'error': 'Failed to process chat message'
+        }
 
 

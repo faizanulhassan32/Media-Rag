@@ -173,7 +173,64 @@ def summary_action_items(transcription_text):
         }
     except Exception as e:
         print(f"[AI] Error generating summary and action items: {str(e)}")
-        return {
-            "summary": "Unable to generate summary due to an error.",
-            "action_items": []
-        }
+
+def rag_chat_response(context, question, chat_history=None):
+    try:
+        print("[AI] Generating RAG-based chat response")
+        
+        system_prompt = """
+            You are an AI assistant that helps users understand meeting content. You have access to relevant excerpts from a meeting transcription. Answer questions based only on the provided context from the meeting.
+
+            Guidelines:
+            - Answer only based on the provided meeting context
+            - If the question cannot be answered from the context, say so politely
+            - Include relevant timestamps and speaker names when helpful
+            - Be concise but comprehensive
+            - If referencing specific parts, mention the timestamp
+
+            Always provide helpful, accurate responses based on the meeting content.
+        """
+        
+        chat_context = ""
+        if chat_history:
+            for msg in chat_history[-3:]:
+                role = "User" if msg.get('role') == 'user' else "Assistant"
+                chat_context += f"{role}: {msg.get('content', '')}\n"
+        
+        previous_conv = f"Previous conversation:\n{chat_context}" if chat_context else ""
+        
+        user_prompt = f"""
+            Meeting Context:
+            {context}
+
+            {previous_conv}
+
+            Question: {question}
+
+            Please answer based on the meeting context provided above.
+        """
+        
+        chat_completion = groq_client.chat.completions.create(
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": user_prompt
+                }
+            ],
+            model="llama-3.1-8b-instant",
+            temperature=0.3,
+            max_tokens=1024
+        )
+        
+        response = chat_completion.choices[0].message.content
+        print(f"[AI] Generated response: {response[:100]}...")
+        return response
+        
+    except Exception as e:
+        print(f"[AI] Error generating RAG response: {str(e)}")
+        return "I apologize, but I'm having trouble processing your question at the moment. Please try again."
+

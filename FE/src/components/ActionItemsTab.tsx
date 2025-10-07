@@ -27,9 +27,6 @@ const ActionItemsTab = ({ actionItems }: ActionItemsTabProps) => {
       <div className="flex items-center gap-2 mb-4">
         <Target className="h-5 w-5 text-primary" />
         <h3 className="text-lg font-semibold">Action Items</h3>
-        <Badge variant="secondary" className="ml-2">
-          {actionItems.length} {actionItems.length === 1 ? 'item' : 'items'}
-        </Badge>
       </div>
       
       <ScrollArea className="h-[320px] pr-4">

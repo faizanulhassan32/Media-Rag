@@ -140,68 +140,72 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
         </p>
       </div>
 
-      <ScrollArea className="flex-1 p-4" style={{ height: 'calc(100vh - 300px)' }}>
-        <div className="space-y-4">
-          {loading ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <div key={i} className="animate-pulse">
-                  <div className="h-16 bg-muted rounded"></div>
-                </div>
-              ))}
-            </div>
-          ) : clearing ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-sm text-muted-foreground">Clearing chat history...</p>
-              </div>
-            </div>
-          ) : (
-            messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-              >
-                {message.role === 'assistant' && (
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Bot className="h-4 w-4 text-primary" />
+      <div className="flex-1 min-h-0 relative">
+        <div 
+          className="absolute inset-0 overflow-y-auto p-4 scrollbar-always"
+        >
+          <div className="space-y-4">
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2].map((i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="h-16 bg-muted rounded"></div>
                   </div>
-                )}
+                ))}
+              </div>
+            ) : clearing ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="text-sm text-muted-foreground">Clearing chat history...</p>
+                </div>
+              </div>
+            ) : (
+              messages.map((message) => (
                 <div
-                  className={`rounded-lg p-3 max-w-[85%] break-words ${message.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted'
+                  key={message.id}
+                  className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'
                     }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
-                </div>
-                {message.role === 'user' && (
-                  <div className="h-8 w-8 rounded-full bg-secondary/10 flex items-center justify-center flex-shrink-0">
-                    <User className="h-4 w-4 text-secondary" />
+                  {message.role === 'assistant' && (
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Bot className="h-4 w-4 text-primary" />
+                    </div>
+                  )}
+                  <div
+                    className={`rounded-lg p-3 max-w-[85%] break-words ${message.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted'
+                      }`}
+                  >
+                    <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
                   </div>
-                )}
-              </div>
-            ))
-          )}
-          {sending && (
-            <div className="flex gap-3">
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Bot className="h-4 w-4 text-primary" />
-              </div>
-              <div className="rounded-lg p-3 bg-muted">
-                <div className="flex gap-1">
-                  <span className="animate-bounce delay-0">.</span>
-                  <span className="animate-bounce delay-100">.</span>
-                  <span className="animate-bounce delay-200">.</span>
+                  {message.role === 'user' && (
+                    <div className="h-8 w-8 rounded-full bg-secondary/10 flex items-center justify-center flex-shrink-0">
+                      <User className="h-4 w-4 text-secondary" />
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+            {sending && (
+              <div className="flex gap-3">
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Bot className="h-4 w-4 text-primary" />
+                </div>
+                <div className="rounded-lg p-3 bg-muted">
+                  <div className="flex gap-1">
+                    <span className="animate-bounce delay-0">.</span>
+                    <span className="animate-bounce delay-100">.</span>
+                    <span className="animate-bounce delay-200">.</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-          <div ref={scrollRef} />
+            )}
+            <div ref={scrollRef} />
+          </div>
         </div>
-      </ScrollArea>
+      </div>
 
       <div className="p-4 border-t border-border">
         <div className="flex gap-2">

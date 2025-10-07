@@ -7,6 +7,7 @@ import bcrypt
 from deepgram_service import transcribe
 from AI import summary_action_items, identify_speakers, apply_speaker_mapping
 
+
 def create_user(email, password, first_name=None, last_name=None, phone=None):
     try:
         
@@ -72,6 +73,7 @@ def login_user(email, password):
     except Exception as e:
         print(f"Error verifying user credentials: {str(e)}")
         return {'success': False, 'error': 'Login failed'}
+
 
 def upload_media_file(file, user_id):
     try:
@@ -411,6 +413,7 @@ def get_session_notes(session_id, user_id):
         print(f"Error fetching session notes: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+
 def create_note(session_id, user_id, text, timestamp_seconds):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
@@ -493,6 +496,7 @@ def delete_note(note_id, user_id, session_id):
     except Exception as e:
         print(f"Error deleting note: {str(e)}")
         return {'success': False, 'error': str(e)}
+
 
 def get_session_chat(session_id, user_id):
     try:

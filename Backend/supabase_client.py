@@ -2,13 +2,16 @@ import os
 import re
 import json
 import uuid
-from config import *
 import bcrypt
-from deepgram_service import transcribe
-from AI import summary_action_items, identify_speakers, apply_speaker_mapping, rag_chat_response
-from rag import create_embeddings_for_session, query_session_embeddings, build_context_from_chunks, delete_session_embeddings
+from config import *
+from deepgram_service import *
+from AI import *
+from rag import *
 
 
+# ===========================
+# User Management
+# ===========================
 def create_user(email, password, first_name=None, last_name=None, phone=None):
     try:
         
@@ -76,6 +79,10 @@ def login_user(email, password):
         return {'success': False, 'error': 'Login failed'}
 
 
+
+# ===========================
+# Media Upload and Session Management
+# ===========================
 def upload_media_file(file, user_id):
     try:
         file_extension = os.path.splitext(file.filename)[1]
@@ -270,36 +277,8 @@ def get_session_details(session_id, user_id):
         print(f"Error fetching session details: {str(e)}")
         return {'success': False, 'error': str(e)}
 
-def create_session(user_id, title='New Session'):
-    try:
-        session_data = {
-            'user_id': user_id,
-            'title': title
-        }
-        
-        result = supabase_client.table('sessions').insert(session_data).execute()
-        
-        if result.data:
-            session = result.data[0]
-            return {
-                'success': True,
-                'session': {
-                    'id': session['id'],
-                    'title': session['title'],
-                    'user_id': session['user_id'],
-                    'created_at': session['created_at']
-                }
-            }
-        else:
-            return {'success': False, 'error': 'Failed to create session'}
-            
-    except Exception as e:
-        print(f"Error creating session: {str(e)}")
-        return {'success': False, 'error': str(e)}
-
 def update_session(session_id, user_id, title=None, category=None):
     try:
-        # Check if session exists and belongs to user
         session_result = supabase_client.table('sessions').select('*').eq('id', session_id).eq('user_id', user_id).execute()
         
         if not session_result.data:
@@ -320,7 +299,6 @@ def update_session(session_id, user_id, title=None, category=None):
         
         if result.data:
             session = result.data[0]
-            print(f"Session updated successfully: {session['id']}")
             return {
                 'success': True,
                 'session': {
@@ -359,7 +337,7 @@ def delete_session(session_id, user_id):
         
         supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
         
-        delete_session_embeddings(session_id)
+        result = supabase_client.table('session_embeddings').delete().eq('session_id', session_id).execute()
         
         supabase_client.table('session_media').delete().eq('session_id', session_id).execute()
         
@@ -401,13 +379,17 @@ def get_user_sessions(user_id):
                 })
             return {'success': True, 'sessions': sessions}
         else:
-            print(f"No sessions found for user: {user_id}")
             return {'success': True, 'sessions': []}
             
     except Exception as e:
         print(f"Error fetching user sessions: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+
+
+# ===========================
+# Session Notes Management
+# ===========================
 def get_session_notes(session_id, user_id):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
@@ -423,7 +405,6 @@ def get_session_notes(session_id, user_id):
     except Exception as e:
         print(f"Error fetching session notes: {str(e)}")
         return {'success': False, 'error': str(e)}
-
 
 def create_note(session_id, user_id, text, timestamp_seconds):
     try:
@@ -445,7 +426,6 @@ def create_note(session_id, user_id, text, timestamp_seconds):
         
         if result.data:
             note = result.data[0]
-            print(f"Note created successfully: {note['id']}")
             return {
                 'success': True,
                 'note': {
@@ -475,7 +455,6 @@ def update_note(note_id, user_id, session_id, text):
         
         if result.data:
             note = result.data[0]
-            print(f"Note updated successfully: {note['id']}")
             return {
                 'success': True,
                 'note': {
@@ -499,7 +478,6 @@ def delete_note(note_id, user_id, session_id):
         result = supabase_client.table('session_notes').delete().eq('id', note_id).eq('session_id', session_id).execute()
         
         if result:
-            print(f"Note deleted successfully: {note_id}")
             return {'success': True}
         else:
             return {'success': False, 'error': 'Failed to delete note'}
@@ -509,10 +487,13 @@ def delete_note(note_id, user_id, session_id):
         return {'success': False, 'error': str(e)}
 
 
+
+# ===========================
+# Session Chat Management with RAG
+# ===========================
 def get_session_chat(session_id, user_id):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
-        
         if not session_result.data:
             return {'success': False, 'error': 'Session not found or access denied'}
         
@@ -528,7 +509,6 @@ def get_session_chat(session_id, user_id):
 def create_chat_message(session_id, user_id, role, content, metadata=None):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
-        
         if not session_result.data:
             return {'success': False, 'error': 'Session not found or access denied'}
         
@@ -566,20 +546,17 @@ def create_chat_message(session_id, user_id, role, content, metadata=None):
 def delete_session_chat(session_id, user_id):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
-        
         if not session_result.data:
             return {'success': False, 'error': 'Session not found or access denied'}
         
         result = supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
-        
-        print(f"Chat messages deleted successfully for session: {session_id}")
         return {'success': True}
             
     except Exception as e:
         print(f"Error deleting chat messages: {str(e)}")
         return {'success': False, 'error': str(e)}
 
-def process_rag_chat(session_id, user_id, message):
+def process_user_query(session_id, user_id, message):
     try:
         session_result = supabase_client.table('sessions').select('id').eq('id', session_id).eq('user_id', user_id).execute()
         

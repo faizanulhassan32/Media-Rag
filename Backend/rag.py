@@ -1,16 +1,7 @@
 import json
 from sentence_transformers import SentenceTransformer
-from config import supabase_client
+from config import *
 
-model = None
-
-def get_embedding_model():
-    global model
-    if model is None:
-        print("[RAG] Loading embedding model...")
-        model = SentenceTransformer('all-MiniLM-L6-v2')
-        print("[RAG] Embedding model loaded")
-    return model
 
 def chunk_transcription(transcription_segments, chunk_size=3):
     chunks = []
@@ -45,7 +36,6 @@ def chunk_transcription(transcription_segments, chunk_size=3):
 def create_embeddings_for_session(session_id, user_id, transcription_segments):
     try:
         
-        embedding_model = get_embedding_model()
         chunks = chunk_transcription(transcription_segments)
         
         print(f"[RAG] Created {len(chunks)} chunks from transcription")
@@ -81,7 +71,6 @@ def create_embeddings_for_session(session_id, user_id, transcription_segments):
 def query_session_embeddings(session_id, user_id, question, limit=5):
     try:
         
-        embedding_model = get_embedding_model()
         question_embedding = embedding_model.encode(question)
         
         result = supabase_client.rpc('match_session_chunks', {
@@ -116,14 +105,3 @@ def build_context_from_chunks(chunks):
     
     return "\n\n".join(context_parts)
 
-def delete_session_embeddings(session_id):
-    try:
-        print(f"[RAG] Deleting embeddings for session {session_id}")
-        
-        result = supabase_client.table('session_embeddings').delete().eq('session_id', session_id).execute()
-        print(f"[RAG] Deleted embeddings for session {session_id}")
-        return True
-        
-    except Exception as e:
-        print(f"[RAG] Error deleting embeddings: {str(e)}")
-        return False

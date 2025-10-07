@@ -361,8 +361,8 @@ def get_session_chat_endpoint(session_id):
 
 @app.route('/sessions/<session_id>/chat', methods=['POST'])
 @jwt_required()
-def send_chat_message_endpoint(session_id):
-    print(f"===== send_chat_message_endpoint() =====")
+def process_user_query_endpoint(session_id):
+    print(f"===== process_user_query_endpoint() =====")
     try:
         user_id = get_jwt_identity()
         data = request.get_json()
@@ -379,7 +379,7 @@ def send_chat_message_endpoint(session_id):
         if not user_result['success']:
             return jsonify({'error': user_result['error']}), 400
         
-        rag_result = process_rag_chat(session_id, user_id, message.strip())
+        rag_result = process_user_query(session_id, user_id, message.strip())
         if not rag_result['success']:
             return jsonify({'error': rag_result['error']}), 400
         

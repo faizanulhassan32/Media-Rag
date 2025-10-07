@@ -108,16 +108,19 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button
-          onClick={() => setIsAdding(true)}
-          size="sm"
-          className="bg-gradient-primary hover:opacity-90"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Note
-        </Button>
-      </div>
+      {/* Show add button at top right when there are notes */}
+      {notes.length > 0 && !isAdding && (
+        <div className="flex justify-end">
+          <Button
+            onClick={() => setIsAdding(true)}
+            size="sm"
+            className="bg-gradient-primary hover:opacity-90"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Note
+          </Button>
+        </div>
+      )}
 
       {isAdding && (
         <div className="border border-border rounded-lg p-3 space-y-2 bg-muted/30">
@@ -152,69 +155,83 @@ const NotesTab = ({ sessionId, currentTime, onSeek }: NotesTabProps) => {
 
       <ScrollArea className="h-[320px] pr-4">
         <div className="space-y-3">
-          {notes.map((note) => (
-            <div
-              key={note.id}
-              className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors"
-            >
-              <div className="flex items-start justify-between mb-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto p-0 text-xs font-mono text-primary hover:text-accent hover:bg-transparent"
-                  onClick={() => onSeek(note.timeInSeconds)}
-                >
-                  {note.timestamp}
-                </Button>
-                {editingId !== note.id && (
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      onClick={() => startEdit(note)}
-                    >
-                      <Edit className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                      onClick={() => handleDeleteNote(note.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+          {notes.length === 0 && !isAdding ? (
+            /* Show centered Add Note button when no notes exist */
+            <div className="flex items-center justify-center py-12">
+              <Button
+                onClick={() => setIsAdding(true)}
+                size="lg"
+                className="bg-gradient-primary hover:opacity-90"
+              >
+                <Plus className="h-5 w-5 mr-2" />
+                Add Your First Note
+              </Button>
+            </div>
+          ) : (
+            notes.map((note) => (
+              <div
+                key={note.id}
+                className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-0 text-xs font-mono text-primary hover:text-accent hover:bg-transparent"
+                    onClick={() => onSeek(note.timeInSeconds)}
+                  >
+                    {note.timestamp}
+                  </Button>
+                  {editingId !== note.id && (
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0"
+                        onClick={() => startEdit(note)}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                        onClick={() => handleDeleteNote(note.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {editingId === note.id ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      className="min-h-[60px] bg-background"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="outline" onClick={cancelEdit}>
+                        <X className="h-4 w-4 mr-1" />
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => handleEditNote(note.id)}
+                        className="bg-gradient-primary"
+                      >
+                        <Save className="h-4 w-4 mr-1" />
+                        Save
+                      </Button>
+                    </div>
                   </div>
+                ) : (
+                  <p className="text-sm text-foreground">{note.text}</p>
                 )}
               </div>
-
-              {editingId === note.id ? (
-                <div className="space-y-2">
-                  <Textarea
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    className="min-h-[60px] bg-background"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="outline" onClick={cancelEdit}>
-                      <X className="h-4 w-4 mr-1" />
-                      Cancel
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => handleEditNote(note.id)}
-                      className="bg-gradient-primary"
-                    >
-                      <Save className="h-4 w-4 mr-1" />
-                      Save
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-foreground">{note.text}</p>
-              )}
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </ScrollArea>
     </div>

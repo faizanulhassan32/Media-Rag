@@ -1,4 +1,5 @@
-from flask import Flask, request, jsonify
+import os
+from flask import Flask, request, jsonify, send_from_directory, g
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, jwt_required, create_access_token, get_jwt_identity
 from datetime import timedelta
@@ -15,6 +16,21 @@ app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 CORS(app)
 jwt = JWTManager(app)
 
+
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve_index(path):
+    index_file_path = os.path.join(FRONTEND_BUILD_DIR, 'index.html')
+    if not os.path.exists(FRONTEND_BUILD_DIR):
+        return "Error: Frontend build directory not found.", 500
+    if not os.path.exists(index_file_path):
+        return "Error: index.html not found in frontend build.", 404
+    if ".." in path or path.startswith("/"):
+        return "Not Found", 404
+    requested_file_path = os.path.join(FRONTEND_BUILD_DIR, path)
+    if os.path.isfile(requested_file_path) and not path.startswith(app.static_url_path.strip('/')):
+        return send_from_directory(FRONTEND_BUILD_DIR, path)
+    return send_from_directory(FRONTEND_BUILD_DIR, 'index.html')
 
 
 @app.route('/auth/signup', methods=['POST'])

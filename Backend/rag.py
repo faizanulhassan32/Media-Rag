@@ -81,7 +81,6 @@ def query_session_embeddings(session_id, user_id, question, limit=5):
         }).execute()
         
         if result.data:
-            print(f"[RAG] Found {len(result.data)} relevant chunks")
             return result.data
         else:
             print("[RAG] No relevant chunks found")

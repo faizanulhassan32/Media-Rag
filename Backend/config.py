@@ -36,6 +36,17 @@ embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
 if not os.path.exists(TEMP_STORAGE):
     os.makedirs(TEMP_STORAGE, exist_ok=True)
 
+
+class YouTubeFile:
+    def __init__(self, file_path):
+        self.filename = os.path.basename(file_path)
+        self.file_path = file_path
+    def read(self):
+        with open(self.file_path, 'rb') as f:
+            return f.read()
+    def seek(self, pos):
+        pass
+
 def cleanup_file(file_path):
     try:
         if os.path.exists(file_path):

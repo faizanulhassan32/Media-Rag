@@ -176,7 +176,6 @@ def summary_action_items(transcription_text):
 
 def rag_chat_response(context, question, chat_history=None):
     try:
-        print("[AI] Generating RAG-based chat response")
         
         system_prompt = """
             You are an AI assistant that helps users understand meeting content. You have access to relevant excerpts from a meeting transcription. Answer questions based only on the provided context from the meeting.
@@ -227,7 +226,6 @@ def rag_chat_response(context, question, chat_history=None):
         )
         
         response = chat_completion.choices[0].message.content
-        print(f"[AI] Generated response: {response[:100]}...")
         return response
         
     except Exception as e:

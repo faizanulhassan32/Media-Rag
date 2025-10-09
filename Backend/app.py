@@ -6,6 +6,8 @@ from datetime import timedelta
 
 import config
 from supabase_client import *
+from Downloader.downloader_factory import DownloaderFactory
+from config import YouTubeFile
 
 app = Flask(__name__)
 
@@ -212,35 +214,61 @@ def create_session():
     try:
         user_id = get_jwt_identity()
         
-        # Handle multipart form data for file uploads
         title = request.form.get('title', 'New Session')
         categories = request.form.get('categories')
         
         media_url = None
         media_type = None
         
+        upload_result = None
+        
         if 'url' in request.form and request.form.get('url'):
-            media_type = 'url'
-            media_url = request.form.get('url')
+            youtube_url = request.form.get('url')
+            try:
+                import re
+                youtube_match = re.search(r'(?:youtube\.com/watch\?v=|youtu\.be/)([^&\n?#]+)', youtube_url)
+                youtube_id = youtube_match.group(1) if youtube_match else None
+                
+                preferred_downloader = os.getenv("PREFERRED_YT_SERVICE", "ytdlp")
+                downloader = DownloaderFactory.get_downloader(preferred_downloader, youtube_url)
+                downloaded_file_path = downloader.download_video()
+                
+                youtube_file = YouTubeFile(downloaded_file_path)
+                upload_result = upload_media_file(youtube_file, user_id)
+                
+                if not upload_result['success']:
+                    return jsonify({'error': upload_result['error']}), 400
+                
+                upload_result['youtube_id'] = youtube_id
+                upload_result['original_youtube_url'] = youtube_url
+                if youtube_id:
+                    upload_result['thumbnail_url'] = f"https://img.youtube.com/vi/{youtube_id}/maxresdefault.jpg"
+                
+                media_type = 'youtube'
+                media_url = youtube_url
+                
+            except Exception as e:
+                return jsonify({'error': f'Failed to process YouTube video: {str(e)}'}), 400
+        
         elif 'file' in request.files:
             media_type = 'file'
             file = request.files['file']
             if file.filename == '':
                 return jsonify({'error': 'No file selected'}), 400
                 
-            # Upload file to storage and get details
             upload_result = upload_media_file(file, user_id)
+            
             if not upload_result['success']:
                 return jsonify({'error': upload_result['error']}), 400
+            
             media_url = upload_result['url']
+        
         else:
             return jsonify({'error': 'Either file or url must be provided'}), 400
         
-        result = create_session_with_media(user_id, title, media_url, media_type, 
-                                         upload_result if media_type == 'file' else None, categories)
+        result = create_session_with_media(user_id, title, media_url, media_type, upload_result, categories)
         
         if result['success']:
-            # Get the complete session details including media info
             session_details = get_session_details(result['session']['id'], user_id)
             if session_details['success']:
                 return jsonify({
@@ -248,7 +276,6 @@ def create_session():
                     'message': 'Session created successfully'
                 }), 201
             else:
-                # Fallback to basic response if details fetch fails
                 return jsonify({
                     'id': result['session']['id'],
                     'title': result['session']['title'],

@@ -218,7 +218,7 @@ def upload_media_file(file, user_id):
         
         file.seek(0)
         result = supabase_client.storage.from_("media").upload(unique_filename, file_content)
-        
+
         if result:
             public_url = supabase_client.storage.from_("media").get_public_url(unique_filename)
             
@@ -301,6 +301,32 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
             youtube_match = re.search(r'(?:youtube\.com/watch\?v=|youtu\.be/)([^&\n?#]+)', media_url)
             if youtube_match:
                 media_data['youtube_id'] = youtube_match.group(1)
+        elif media_type == 'youtube' and upload_details:
+            if upload_details.get('youtube_id'):
+                media_data['youtube_id'] = upload_details['youtube_id']
+            if upload_details.get('thumbnail_url'):
+                media_data['thumbnail_url'] = upload_details['thumbnail_url']
+            
+            media_data.update({
+                'storage_path': upload_details['storage_path'],
+                'file_name': upload_details['file_name'],
+                'file_size': upload_details['file_size']
+            })
+            
+            if upload_details.get('transcription'):
+                media_data['transcription'] = json.dumps(upload_details['transcription'])
+            
+            if upload_details.get('detected_language'):
+                media_data['transcription_language'] = upload_details['detected_language']
+            
+            if upload_details.get('duration'):
+                media_data['duration_seconds'] = int(upload_details['duration'])
+            
+            if upload_details.get('summary'):
+                media_data['summary'] = upload_details['summary']
+            
+            if upload_details.get('action_items'):
+                media_data['action_items'] = json.dumps(upload_details['action_items'])
         elif media_type == 'file' and upload_details:
             media_data.update({
                 'storage_path': upload_details['storage_path'],
@@ -326,13 +352,11 @@ def create_session_with_media(user_id, title, media_url, media_type, upload_deta
         media_result = supabase_client.table('session_media').insert(media_data).execute()
         
         if media_result.data:
-            if media_type == 'file' and upload_details and upload_details.get('transcription'):
+            if (media_type == 'file' or media_type == 'youtube') and upload_details and upload_details.get('transcription'):
                 try:
-                    print(f"[Session] Creating embeddings for session {session['id']}")
                     create_embeddings_for_session(session['id'], user_id, upload_details['transcription'])
-                    print(f"[Session] Embeddings created successfully")
                 except Exception as embedding_error:
-                    print(f"[Session] Error creating embeddings: {str(embedding_error)}")
+                    pass
             
             return {
                 'success': True,
@@ -365,6 +389,11 @@ def get_session_details(session_id, user_id):
         
         if media and media.get('storage_path'):
             media['video_url'] = supabase_client.storage.from_("media").get_public_url(media['storage_path'])
+        
+        if media and media.get('youtube_id') and media.get('source_url'):
+            media['youtube_video_url'] = media['source_url']
+            if not media.get('thumbnail_url'):
+                media['thumbnail_url'] = f"https://img.youtube.com/vi/{media['youtube_id']}/maxresdefault.jpg"
         
         if media and media.get('transcription'):
             try:

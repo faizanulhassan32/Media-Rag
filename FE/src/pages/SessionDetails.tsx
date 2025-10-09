@@ -90,7 +90,7 @@ const SessionDetails = () => {
             {/* Video Player */}
             <div id="video-player">
               <VideoPlayer
-                videoUrl={session.media?.video_url || session.media?.source_url}
+                videoUrl={session.media?.youtube_video_url || session.media?.source_url || session.media?.video_url}
                 currentTime={currentTime}
                 onTimeUpdate={setCurrentTime}
               />

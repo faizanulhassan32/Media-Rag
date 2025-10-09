@@ -14,6 +14,7 @@ DG_API_KEY = os.getenv("DG_API_KEY")
 def transcribe(file_path):
     try:
         deepgram: DeepgramClient = DeepgramClient(DG_API_KEY)
+        print(f"[Deepgram] Transcribing file: {file_path}")
 
         with open(file_path, "rb") as file:
             buffer_data = file.read()
@@ -38,7 +39,7 @@ def transcribe(file_path):
             deepgram.listen.prerecorded.v("1").transcribe_file(
                 payload,
                 options,
-                timeout=httpx.Timeout(3600.0, connect=30.0)
+                timeout=httpx.Timeout(3600.0, connect=60.0)
             )
         )
 
@@ -74,6 +75,7 @@ def transcribe(file_path):
                     }
                     transcription_segments.append(segment)
 
+        print(f"[Deepgram] Transcription completed. Duration: {duration} seconds, Detected Language: {detected_language}")
         return transcription_segments, duration, detected_language
 
     except Exception as e:

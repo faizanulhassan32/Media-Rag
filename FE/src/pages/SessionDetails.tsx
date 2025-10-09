@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Video as VideoIcon, Calendar, HardDrive, Clock } from 'lucide-react';
+import { ArrowLeft, Video as VideoIcon, Calendar, HardDrive, Clock, LogOut } from 'lucide-react';
 import { getSessionDetails, SessionDetailsData } from '@/services/apis';
 import VideoPlayer from '@/components/VideoPlayer';
 import TranscriptionTab from '@/components/TranscriptionTab';
@@ -41,6 +41,11 @@ const SessionDetails = () => {
     });
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    navigate('/');
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -67,31 +72,33 @@ const SessionDetails = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate('/sessions')}
-            className="mb-2"
+            className="h-7 text-xs"
           >
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="h-3 w-3 mr-1" />
             Back to Sessions
           </Button>
-          <h1 className="text-2xl font-bold">{session.title}</h1>
-          <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Calendar className="h-4 w-4" />
-              {new Date(session.created_at).toLocaleDateString()}
-            </span>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+            className="h-7 text-xs"
+          >
+            <LogOut className="h-3 w-3 mr-1" />
+            Logout
+          </Button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6">
-        <div className="flex gap-6">
+      <main className="container mx-auto px-4 py-3">
+        <div className="flex gap-4">
           {/* Left Section - 65% */}
-          <div className="flex-1 space-y-4" style={{ width: '65%' }}>
+          <div className="flex-1 space-y-3" style={{ width: '65%' }}>
             {/* Video Player */}
             <div id="video-player">
               <VideoPlayer
@@ -104,13 +111,13 @@ const SessionDetails = () => {
             {/* Tabs */}
             <Card className="border-border bg-card">
               <Tabs defaultValue="transcription" className="w-full">
-                <TabsList className="w-full grid grid-cols-4 bg-muted/50">
-                  <TabsTrigger value="transcription">Transcription</TabsTrigger>
-                  <TabsTrigger value="summary">Summary</TabsTrigger>
-                  <TabsTrigger value="action-items">Action Items</TabsTrigger>
-                  <TabsTrigger value="notes">Notes</TabsTrigger>
+                <TabsList className="w-full grid grid-cols-4 bg-muted/50 h-8">
+                  <TabsTrigger value="transcription" className="text-xs">Transcription</TabsTrigger>
+                  <TabsTrigger value="summary" className="text-xs">Summary</TabsTrigger>
+                  <TabsTrigger value="action-items" className="text-xs">Action Items</TabsTrigger>
+                  <TabsTrigger value="notes" className="text-xs">Notes</TabsTrigger>
                 </TabsList>
-                <div className="p-4">
+                <div className="p-3">
                   <TabsContent value="transcription" className="mt-0">
                     <TranscriptionTab
                       sessionId={session.id}

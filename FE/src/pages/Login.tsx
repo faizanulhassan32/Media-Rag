@@ -50,12 +50,12 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background p-4">
+    <div className="min-h-screen flex flex-col bg-background p-2">
       {/* Centered Header */}
-      <div className="flex items-center justify-center py-8">
+      <div className="flex items-center justify-center py-4">
         <div className="flex items-center gap-2">
-          <Video className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          <Video className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
             VidVerse
           </h1>
         </div>
@@ -63,7 +63,7 @@ const Login = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
+        <div className="w-full max-w-5xl grid lg:grid-cols-2 gap-6 items-center">
         {/* Left Side - Auth Forms */}
         <div className="relative overflow-hidden">
           {/* Login Form */}
@@ -75,16 +75,16 @@ const Login = () => {
             }`}
           >
             <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-2xl">Welcome Back</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl">Welcome Back</CardTitle>
+                <CardDescription className="text-sm">
                   Enter your credentials to access your sessions
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="login-email" className="text-sm">Email</Label>
                     <Input
                       id="login-email"
                       type="email"
@@ -92,12 +92,12 @@ const Login = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="bg-muted border-border"
+                      className="bg-muted border-border h-8"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="login-password" className="text-sm">Password</Label>
                     <Input
                       id="login-password"
                       type="password"
@@ -105,19 +105,19 @@ const Login = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="bg-muted border-border"
+                      className="bg-muted border-border h-8"
                     />
                   </div>
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-primary hover:opacity-90"
+                    className="w-full bg-gradient-primary hover:opacity-90 h-8 text-sm"
                     disabled={loading}
                   >
                     {loading ? 'Please wait...' : 'Sign In'}
                   </Button>
 
-                  <div className="text-center text-sm pt-2">
+                  <div className="text-center text-xs pt-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -144,17 +144,17 @@ const Login = () => {
             }`}
           >
             <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-2xl">Create Account</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl">Create Account</CardTitle>
+                <CardDescription className="text-sm">
                   Sign up to start managing your video sessions
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-first-name">First Name</Label>
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="signup-first-name" className="text-sm">First Name</Label>
                       <Input
                         id="signup-first-name"
                         type="text"
@@ -162,11 +162,11 @@ const Login = () => {
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
                         required
-                        className="bg-muted border-border"
+                        className="bg-muted border-border h-8"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-last-name">Last Name</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="signup-last-name" className="text-sm">Last Name</Label>
                       <Input
                         id="signup-last-name"
                         type="text"
@@ -174,13 +174,13 @@ const Login = () => {
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
                         required
-                        className="bg-muted border-border"
+                        className="bg-muted border-border h-8"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-email" className="text-sm">Email</Label>
                     <Input
                       id="signup-email"
                       type="email"
@@ -188,12 +188,12 @@ const Login = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="bg-muted border-border"
+                      className="bg-muted border-border h-8"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-password" className="text-sm">Password</Label>
                     <Input
                       id="signup-password"
                       type="password"
@@ -201,31 +201,31 @@ const Login = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="bg-muted border-border"
+                      className="bg-muted border-border h-8"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-phone">Phone</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="signup-phone" className="text-sm">Phone</Label>
                     <Input
                       id="signup-phone"
                       type="tel"
                       placeholder="Enter your phone number"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="bg-muted border-border"
+                      className="bg-muted border-border h-8"
                     />
                   </div>
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-primary hover:opacity-90"
+                    className="w-full bg-gradient-primary hover:opacity-90 h-8 text-sm"
                     disabled={loading}
                   >
                     {loading ? 'Please wait...' : 'Sign Up'}
                   </Button>
 
-                  <div className="text-center text-sm pt-2">
+                  <div className="text-center text-xs pt-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -250,50 +250,50 @@ const Login = () => {
         {/* Right Side - Info Card */}
         <div className="hidden lg:block">
           <Card className="border-border bg-gradient-card">
-            <CardHeader>
-              <CardTitle className="text-2xl mb-2">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg mb-1">
                 Transform Your Video Content
               </CardTitle>
-              <CardDescription className="text-base">
+              <CardDescription className="text-sm">
                 Powerful tools to manage, transcribe, and analyze your video sessions with AI assistance
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0 mt-0.5" />
+            <CardContent className="space-y-3">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold mb-1">Automatic Transcription</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold mb-0.5 text-sm">Automatic Transcription</h3>
+                  <p className="text-xs text-muted-foreground">
                     Get accurate transcriptions with speaker identification and timestamps
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold mb-1">Smart Notes & Annotations</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold mb-0.5 text-sm">Smart Notes & Annotations</h3>
+                  <p className="text-xs text-muted-foreground">
                     Create time-synced notes and organize your insights efficiently
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold mb-1">AI-Powered Assistant</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold mb-0.5 text-sm">AI-Powered Assistant</h3>
+                  <p className="text-xs text-muted-foreground">
                     Ask questions, get summaries, and extract key insights from your videos
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold mb-1">Organized Categories</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold mb-0.5 text-sm">Organized Categories</h3>
+                  <p className="text-xs text-muted-foreground">
                     Keep your sessions organized with flexible multi-category tagging
                   </p>
                 </div>

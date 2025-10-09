@@ -117,11 +117,11 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
 
   return (
     <Card className="border-border bg-card h-full flex flex-col">
-      <div className="p-4 border-b border-border">
+      <div className="p-2 border-b border-border">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold">AI Assistant</h3>
+          <div className="flex items-center gap-1">
+            <Bot className="h-4 w-4 text-primary" />
+            <h3 className="font-semibold text-sm">AI Assistant</h3>
           </div>
           {messages.length > 0 && (
             <Button
@@ -129,60 +129,60 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
               size="sm"
               onClick={() => setShowClearDialog(true)}
               disabled={clearing}
-              className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+              className="text-muted-foreground hover:text-destructive disabled:opacity-50 h-6 w-6 p-0"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-3 w-3" />
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Ask questions about the session content
         </p>
       </div>
 
       <div className="flex-1 min-h-0 relative">
         <div 
-          className="absolute inset-0 overflow-y-auto p-4 scrollbar-always"
+          className="absolute inset-0 overflow-y-auto p-2 scrollbar-always"
         >
-          <div className="space-y-4">
+          <div className="space-y-2">
             {loading ? (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {[1, 2].map((i) => (
                   <div key={i} className="animate-pulse">
-                    <div className="h-16 bg-muted rounded"></div>
+                    <div className="h-12 bg-muted rounded"></div>
                   </div>
                 ))}
               </div>
             ) : clearing ? (
-              <div className="flex items-center justify-center py-12">
+              <div className="flex items-center justify-center py-8">
                 <div className="text-center">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-sm text-muted-foreground">Clearing chat history...</p>
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>
+                  <p className="text-xs text-muted-foreground">Clearing chat history...</p>
                 </div>
               </div>
             ) : (
               messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'
+                  className={`flex gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'
                     }`}
                 >
                   {message.role === 'assistant' && (
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Bot className="h-4 w-4 text-primary" />
+                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Bot className="h-3 w-3 text-primary" />
                     </div>
                   )}
                   <div
-                    className={`rounded-lg p-3 max-w-[85%] break-words ${message.role === 'user'
+                    className={`rounded-lg p-2 max-w-[85%] break-words ${message.role === 'user'
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted'
                       }`}
                   >
-                    <p className="text-sm whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
+                    <p className="text-xs whitespace-pre-wrap break-words overflow-wrap-anywhere">{message.content}</p>
                   </div>
                   {message.role === 'user' && (
-                    <div className="h-8 w-8 rounded-full bg-secondary/10 flex items-center justify-center flex-shrink-0">
-                      <User className="h-4 w-4 text-secondary" />
+                    <div className="h-6 w-6 rounded-full bg-secondary/10 flex items-center justify-center flex-shrink-0">
+                      <User className="h-3 w-3 text-secondary" />
                     </div>
                   )}
                 </div>
@@ -207,8 +207,8 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
         </div>
       </div>
 
-      <div className="p-4 border-t border-border">
-        <div className="flex gap-2">
+      <div className="p-2 border-t border-border">
+        <div className="flex gap-1">
           <Textarea
             ref={textareaRef}
             placeholder="Ask a question..."
@@ -216,15 +216,15 @@ const AIAssistant = ({ sessionId }: AIAssistantProps) => {
             rows={1}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            className="min-h-0 leading-tight py-2 resize-none bg-muted overflow-hidden"
+            className="min-h-0 leading-tight py-1 px-2 text-xs resize-none bg-muted overflow-hidden"
             disabled={sending}
           />
           <Button
             onClick={handleSend}
             disabled={!input.trim() || sending}
-            className="bg-gradient-primary hover:opacity-90 self-end"
+            className="bg-gradient-primary hover:opacity-90 self-end h-7 w-7 p-0"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-3 w-3" />
           </Button>
         </div>
       </div>

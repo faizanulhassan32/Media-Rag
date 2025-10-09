@@ -299,11 +299,11 @@ const Login = () => {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold mb-1">Seamless Playback</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <h3 className="font-semibold mb-0.5 text-sm">Seamless Playback</h3>
+                  <p className="text-xs text-muted-foreground">
                     Jump to specific moments with clickable timestamps and smooth video controls
                   </p>
                 </div>

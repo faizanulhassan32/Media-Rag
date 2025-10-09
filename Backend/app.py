@@ -100,6 +100,90 @@ def login():
         print(f"Login error: {str(e)}")
         return jsonify({'error': 'Login failed'}), 401
 
+@app.route('/user/profile', methods=['GET'])
+@jwt_required()
+def get_profile():
+    try:
+        user_id = get_jwt_identity()
+        result = get_user_profile(user_id)
+        
+        if result['success']:
+            return jsonify(result['user']), 200
+        else:
+            return jsonify({'error': result['error']}), 404
+            
+    except Exception as e:
+        print(f"Get profile error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch profile'}), 500
+
+@app.route('/user/profile', methods=['PUT'])
+@jwt_required()
+def update_profile():
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        first_name = data.get('first_name')
+        last_name = data.get('last_name')
+        phone = data.get('phone')
+        
+        result = update_user_profile(user_id, first_name, last_name, phone)
+        
+        if result['success']:
+            return jsonify(result['user']), 200
+        else:
+            return jsonify({'error': result['error']}), 400
+            
+    except Exception as e:
+        print(f"Update profile error: {str(e)}")
+        return jsonify({'error': 'Failed to update profile'}), 500
+
+@app.route('/user/password', methods=['PUT'])
+@jwt_required()
+def change_password():
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        old_password = data.get('old_password')
+        new_password = data.get('new_password')
+        
+        if not old_password or not new_password:
+            return jsonify({'error': 'Old password and new password are required'}), 400
+        
+        result = change_user_password(user_id, old_password, new_password)
+        
+        if result['success']:
+            return jsonify({'message': 'Password changed successfully'}), 200
+        else:
+            return jsonify({'error': result['error']}), 400
+            
+    except Exception as e:
+        print(f"Change password error: {str(e)}")
+        return jsonify({'error': 'Failed to change password'}), 500
+
+@app.route('/user/account', methods=['DELETE'])
+@jwt_required()
+def delete_account():
+    try:
+        user_id = get_jwt_identity()
+        result = delete_user_account(user_id)
+        
+        if result['success']:
+            return jsonify({'message': 'Account deleted successfully'}), 200
+        else:
+            return jsonify({'error': result['error']}), 400
+            
+    except Exception as e:
+        print(f"Delete account error: {str(e)}")
+        return jsonify({'error': 'Failed to delete account'}), 500
+
 
 
 @app.route('/sessions', methods=['GET'])

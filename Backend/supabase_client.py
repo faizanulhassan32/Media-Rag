@@ -78,6 +78,126 @@ def login_user(email, password):
         print(f"Error verifying user credentials: {str(e)}")
         return {'success': False, 'error': 'Login failed'}
 
+def get_user_profile(user_id):
+    try:
+        result = supabase_client.table('users').select('id, email, first_name, last_name, phone').eq('id', user_id).execute()
+        
+        if result.data:
+            user = result.data[0]
+            return {
+                'success': True,
+                'user': {
+                    'id': user['id'],
+                    'email': user['email'],
+                    'first_name': user['first_name'],
+                    'last_name': user['last_name'],
+                    'phone': user['phone']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'User not found'}
+            
+    except Exception as e:
+        print(f"Error fetching user profile: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def update_user_profile(user_id, first_name=None, last_name=None, phone=None):
+    try:
+        update_data = {}
+        if first_name is not None:
+            update_data['first_name'] = first_name
+        if last_name is not None:
+            update_data['last_name'] = last_name
+        if phone is not None:
+            update_data['phone'] = phone
+        
+        if not update_data:
+            return {'success': False, 'error': 'No fields to update'}
+        
+        result = supabase_client.table('users').update(update_data).eq('id', user_id).execute()
+        
+        if result.data:
+            user = result.data[0]
+            return {
+                'success': True,
+                'user': {
+                    'id': user['id'],
+                    'email': user['email'],
+                    'first_name': user['first_name'],
+                    'last_name': user['last_name'],
+                    'phone': user['phone']
+                }
+            }
+        else:
+            return {'success': False, 'error': 'Failed to update profile'}
+            
+    except Exception as e:
+        print(f"Error updating user profile: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def change_user_password(user_id, old_password, new_password):
+    try:
+        result = supabase_client.table('users').select('password_hash').eq('id', user_id).execute()
+        
+        if not result.data:
+            return {'success': False, 'error': 'User not found'}
+        
+        stored_password_hash = result.data[0]['password_hash']
+        
+        if not bcrypt.checkpw(old_password.encode('utf-8'), stored_password_hash.encode('utf-8')):
+            return {'success': False, 'error': 'Current password is incorrect'}
+        
+        new_password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        
+        update_result = supabase_client.table('users').update({
+            'password_hash': new_password_hash
+        }).eq('id', user_id).execute()
+        
+        if update_result.data:
+            return {'success': True}
+        else:
+            return {'success': False, 'error': 'Failed to update password'}
+            
+    except Exception as e:
+        print(f"Error changing password: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+def delete_user_account(user_id):
+    try:
+        sessions_result = supabase_client.table('sessions').select('id').eq('user_id', user_id).execute()
+        
+        if sessions_result.data:
+            for session in sessions_result.data:
+                session_id = session['id']
+                
+                media_result = supabase_client.table('session_media').select('storage_path').eq('session_id', session_id).execute()
+                
+                if media_result.data:
+                    for media in media_result.data:
+                        if media.get('storage_path'):
+                            try:
+                                supabase_client.storage.from_("media").remove([media['storage_path']])
+                            except Exception as storage_error:
+                                print(f"Failed to delete media file {media['storage_path']}: {str(storage_error)}")
+                
+                supabase_client.table('session_notes').delete().eq('session_id', session_id).execute()
+                supabase_client.table('session_chat').delete().eq('session_id', session_id).execute()
+                supabase_client.table('session_embeddings').delete().eq('session_id', session_id).execute()
+                supabase_client.table('session_media').delete().eq('session_id', session_id).execute()
+        
+        supabase_client.table('sessions').delete().eq('user_id', user_id).execute()
+        
+        result = supabase_client.table('users').delete().eq('id', user_id).execute()
+        
+        if result:
+            return {'success': True}
+        else:
+            return {'success': False, 'error': 'Failed to delete account'}
+            
+    except Exception as e:
+        print(f"Error deleting user account: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 
 
 # ===========================

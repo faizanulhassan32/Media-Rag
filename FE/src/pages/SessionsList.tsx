@@ -7,6 +7,7 @@ import { Plus, Video, LogOut, Clock, HardDrive, FileVideo, Edit, Trash2, MoreVer
 import { getSessions, Session, updateSession, deleteSession, createSession } from '@/services/apis';
 import AddSessionModal from '@/components/AddSessionModal';
 import EditSessionModal from '@/components/EditSessionModal';
+import UserDropdown from '@/components/UserDropdown';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,11 +112,6 @@ const SessionsList = () => {
     }
   };
 
-  const handleLogout = () => {
-    navigate('/');
-  };
-
-  // Get unique categories from all sessions
   const allCategories = ['All', ...Array.from(
     new Set(sessions.flatMap(session => session.categories))
   ).sort()];
@@ -142,10 +138,7 @@ const SessionsList = () => {
               VidVerse
             </h1>
           </div>
-          <Button variant="outline" size="sm" onClick={handleLogout} className="h-7 text-xs">
-            <LogOut className="h-3 w-3 mr-1" />
-            Logout
-          </Button>
+          <UserDropdown />
         </div>
       </header>
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Video as VideoIcon, Calendar, HardDrive, Clock, LogOut } from 'lucide-react';
+import { ArrowLeft, Video as VideoIcon, Calendar, HardDrive, Clock } from 'lucide-react';
 import { getSessionDetails, SessionDetailsData } from '@/services/apis';
 import VideoPlayer from '@/components/VideoPlayer';
 import TranscriptionTab from '@/components/TranscriptionTab';
@@ -10,6 +10,7 @@ import NotesTab from '@/components/NotesTab';
 import SummaryTab from '@/components/SummaryTab';
 import ActionItemsTab from '@/components/ActionItemsTab';
 import AIAssistant from '@/components/AIAssistant';
+import UserDropdown from '@/components/UserDropdown';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const SessionDetails = () => {
@@ -39,11 +40,6 @@ const SessionDetails = () => {
       top: 0,
       behavior: 'smooth'
     });
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('authToken');
-    navigate('/');
   };
 
   if (loading) {
@@ -82,15 +78,7 @@ const SessionDetails = () => {
             <ArrowLeft className="h-3 w-3 mr-1" />
             Back to Sessions
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLogout}
-            className="h-7 text-xs"
-          >
-            <LogOut className="h-3 w-3 mr-1" />
-            Logout
-          </Button>
+          <UserDropdown />
         </div>
       </header>
 

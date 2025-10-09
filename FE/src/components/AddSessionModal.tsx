@@ -106,7 +106,7 @@ const AddSessionModal = ({ open, onClose, onSuccess, availableCategories = [] }:
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-3">
           {/* Two Column Layout */}
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 gap-14">
             {/* Left Column - Session Details */}
             <div className="space-y-4">
               <h3 className="text-sm font-medium text-muted-foreground border-b pb-1">Session Details</h3>
